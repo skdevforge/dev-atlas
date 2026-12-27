@@ -28,6 +28,7 @@ jobs:
       - name: Verify desktop-size and mobile workspace
         run: |
           node scripts/smoke-workspace.mjs
+          node scripts/smoke-instant.mjs
           node scripts/smoke-oauth.mjs
           node scripts/smoke-account.mjs
       - name: Retain workspace screenshots
