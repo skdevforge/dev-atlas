@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { InstantAtlas } from '../instant/InstantAtlas'
 import { DownloadAndWaitlist } from '../waitlist/DownloadAndWaitlist'
 import { desktopRelease, terminalInstall, terminalPackage, terminalChecksum } from '../../lib/distribution.mjs'
 
@@ -33,11 +34,12 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
         </nav>
       </header>
       <main className="landing-main">
+        <InstantAtlas />
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-hero-copy">
             <p className="landing-kicker"><span/> OPEN SOURCE · LOCAL-FIRST</p>
-            <h1 id="landing-title">See how your<br className="landing-break"/> code connects<span>.</span></h1>
-            <p className="landing-description">Explore complex repositories, trace frontend-to-database relationships, and give coding agents structured architecture context.</p>
+            <h2 id="landing-title" className="landing-workspace-title">Go deeper in the full workspace.</h2>
+            <p className="landing-description">Explore private repositories, trace frontend-to-database relationships, and give coding agents structured architecture context.</p>
             <div className="landing-actions">
               <a className="landing-primary" href={desktopRelease.installer}>↓ Download for Windows</a>
               <button type="button" className="landing-outline" onClick={onOpenWorkspace}>Try in browser <span aria-hidden="true">↗</span></button>
