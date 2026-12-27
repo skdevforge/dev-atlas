@@ -21,7 +21,7 @@ async function decodeBlob(data,entry){
  if(bytes.includes(0))return null
  try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch{return null}
 }
-function makeGraph(source,repository,branch,commit,partial){
+export function buildGithubGraphFromSource(source,repository,branch,commit,partial){
  const manifest=source.find(file=>file.path==='pubspec.yaml')
  const packageName=manifest?.content.match(/^name:\s*([A-Za-z0-9_]+)/m)?.[1]??''
  const goModules=source.filter(file=>file.path.endsWith('go.mod')).flatMap(file=>{const module=file.content.match(/^module\s+([^\s]+)/m)?.[1];return module?[{module,directory:file.path.split('/').slice(0,-1).join('/')}]:[]})
@@ -58,7 +58,7 @@ export async function scanAuthorizedRepository(session,selected,selectedBranch,s
   bytes+=entry.size;source.push({path:entry.path,language:language(entry.path),content})
  }
  if(!source.some(file=>file.language!=='config'))throw new Error('No supported source files were available within the import limits.')
- const graph=makeGraph(source,selected.name,selectedBranch,commit,partial)
+ const graph=buildGithubGraphFromSource(source,selected.name,selectedBranch,commit,partial)
  if(new TextEncoder().encode(JSON.stringify(graph)).length>AUTHORIZED_GRAPH_LIMITS.bytes)throw new Error('Analysis snapshot exceeds the export size limit; choose a smaller repository.')
  return graph
 }

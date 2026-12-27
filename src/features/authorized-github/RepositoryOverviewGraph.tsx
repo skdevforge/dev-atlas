@@ -4,7 +4,7 @@ import type {AuthorizedGithubGraph} from '../../lib/intelligence/authorizedGithu
 import type {RepositoryLayer} from '../../lib/intelligence/repositoryLayers.mjs'
 type Mode='modules'|'files'|'module'|'focus'
 const short=(value:string,max:number)=>value.length>max?value.slice(0,max-1)+'…':value
-export function RepositoryOverviewGraph({graph,layers,selected,mode,onMode,onSelect}:{graph:AuthorizedGithubGraph;layers:Map<string,RepositoryLayer>;selected:string;mode:Mode;onMode:(mode:Mode)=>void;onSelect:(file:string)=>void}){
+export function RepositoryOverviewGraph({graph,layers,selected,mode,onMode,onSelect,ariaLabel='Authorized repository graph'}:{graph:AuthorizedGithubGraph;layers:Map<string,RepositoryLayer>;selected:string;mode:Mode;onMode:(mode:Mode)=>void;onSelect:(file:string)=>void;ariaLabel?:string}){
  const [module,setModule]=useState(''),[zoom,setZoom]=useState<number|null>(null),[viewport,setViewport]=useState(720)
  const viewportRef=useRef<HTMLDivElement>(null)
  const marker=useId()
@@ -22,7 +22,7 @@ export function RepositoryOverviewGraph({graph,layers,selected,mode,onMode,onSel
   const forward=to.x>from.x,startX=from.x+(forward?w:0),endX=to.x+(forward?0:w),startY=from.y+h/2,endY=to.y+h/2,bend=Math.max(18,Math.abs(endX-startX)*.43)*(forward?1:-1)
   return `M ${startX} ${startY} C ${startX+bend} ${startY}, ${endX-bend} ${endY}, ${endX} ${endY}`
  }
- return <section className="full-stack-pane repository-overview" aria-label="Authorized repository graph">
+ return <section className="full-stack-pane repository-overview" aria-label={ariaLabel}>
   <div className="provider-graph-heading"><div><h3>Repository graph</h3><p>Explore the imported repository as a whole, then select a module or file to inspect verified imports.</p></div><span className="provider-verified">{graph.partial?'Partial snapshot':'Repository snapshot'}</span></div>
   <div className="repo-overview-controls"><div className="repo-overview-tabs" role="group" aria-label="Repository graph view"><button type="button" aria-pressed={mode==='modules'} onClick={()=>change('modules')}>Modules</button><button type="button" aria-pressed={mode==='files'} onClick={()=>change('files')}>All files</button><button type="button" aria-pressed={mode==='focus'} disabled={!selected} onClick={()=>change('focus')}>File focus</button></div>{mode!=='focus'&&<div className="repo-overview-zoom" role="group" aria-label="Graph zoom"><button type="button" aria-label="Zoom out" onClick={()=>setZoom(Math.max(.25,scale-.2))} disabled={scale<=.25}>−</button><button type="button" onClick={()=>setZoom(null)}>Fit width</button><button type="button" aria-label="Zoom in" onClick={()=>setZoom(Math.min(2,scale+.2))} disabled={scale>=2}>+</button></div>}</div>
   {mode==='focus'?<div className="repo-focus"><p><strong>Selected file</strong></p><div className="provider-graph-node" data-kind="object"><strong>{selected}</strong><small>{relations.length} verified imports / dependents</small></div><div className="repo-focus-links">{relations.map((edge,i)=><button className="provider-graph-node" data-kind="column" key={i} onClick={()=>onSelect(edge.from===selected?edge.to:edge.from)}><strong>{edge.from===selected?'→ '+edge.to:'← '+edge.from}</strong><small>{edge.from}:{edge.line}</small></button>)}</div>{!relations.length&&<p>No resolved imports for this file.</p>}</div>:<>
