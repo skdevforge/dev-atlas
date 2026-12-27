@@ -6,6 +6,17 @@ DevAtlas is a visual code-intelligence workspace for exploring repository archit
 
 [Live demo](https://skdevforge.github.io/dev-atlas/) · [npm package](https://www.npmjs.com/package/@skdevforge/devatlas-cli) · [GitHub repository](https://github.com/skdevforge/dev-atlas) · [Issues](https://github.com/skdevforge/dev-atlas/issues)
 
+## DevAtlas Instant — try a public repository in seconds
+
+Open [DevAtlas Instant](https://skdevforge.github.io/dev-atlas/#instant), paste a public GitHub repository URL, and choose **Generate graph**. No DevAtlas account or GitHub token is needed. Start with **Explore example** for a bundled seven-file sample computed locally without any GitHub requests.
+
+- Drill from modules into files and inspect verified import relationships with frontend/backend evidence.
+- Download a PNG of the module overview or copy a commit-pinned public snapshot link (including a Markdown link for a README).
+- Public source is fetched directly from GitHub and analyzed in a browser worker. Links contain only the public repository identity and commit SHA; they do not contain source code or credentials.
+- Instant is a bounded preview (up to 200 supported files, 512 KiB per file, 10 MiB total). Partial scans are labeled. Use the full workspace or local MCP for larger, more advanced or private repository analysis.
+
+See [Instant guide](docs/INSTANT.md) for limits, troubleshooting and privacy.
+
 ## 🎬 DevAtlas in action
 
 ![DevAtlas desktop-size workspace demo: repository graph, full-stack architecture, Supabase metadata and MCP](public/demo/devatlas-ui-demo.gif)
