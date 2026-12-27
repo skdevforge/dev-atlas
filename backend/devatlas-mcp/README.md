@@ -2,6 +2,16 @@
 
 This is an optional, stateless Streamable HTTP MCP adapter for public GitHub repositories. It does not replace the existing local-first 27-tool stdio server or require a DevAtlas account. The public adapter exposes four intentionally smaller read-only operations: repository summary, file dependencies, potential reverse-import impact, and inferred full-stack architecture.
 
+## Hosted preview (2026-12-27)
+
+The limited preview was deployed as Supabase Edge Function `devatlas-mcp` (version 1, tested source commit `7c19b8a55abf50dd1f28922f6650556a83c45597`).
+
+- Streamable HTTP MCP: `https://xakzdffhoysjycqjzmrz.supabase.co/functions/v1/devatlas-mcp`
+- Health check: [service health](https://xakzdffhoysjycqjzmrz.supabase.co/functions/v1/devatlas-mcp/health)
+- Authentication: none for public read-only preview. Local/private MCP features remain separate.
+
+Live tests succeeded for health, MCP initialize, tools/list, all four analysis tools against `jenkins-docs/simple-java-maven-app` (2/2 files), and repository summary against `skdevforge/dev-atlas` (40/150 supported files, reported partial). A non-GitHub URL was rejected. The function is an explicitly limited preview, not a directory-approved production service. Do not promote to general traffic until distributed rate limits, monitoring, and domain verification are ready.
+
 ## Boundaries
 
 - Only public GitHub `owner/repository` identifiers or canonical repository URLs; no credentials, private repositories, local paths, source uploads, database connections, or shell commands.
@@ -23,7 +33,7 @@ The tests use a mocked public GitHub service, verify commit/source integrity, re
 
 ## Deployment and publication gates
 
-`index.ts` is a Deno Edge Function entrypoint using the pinned imports in `deno.json`. To prepare an isolated bundle, run `node scripts/stage-public-mcp.mjs` from the checkout; it prints a temporary directory with the function and the exact analysis dependency files. This adapter is intentionally not deployed by repository CI. Public hosting must be explicitly approved for the target project and tested with real HTTPS requests before registering the endpoint.
+`index.ts` is a Deno Edge Function entrypoint using the pinned imports in `deno.json`. To prepare an isolated bundle, run `node scripts/stage-public-mcp.mjs` from the checkout; it prints a temporary directory with the function and the exact analysis dependency files. This adapter is intentionally not deployed by repository CI. The designated existing-project preview was approved and tested; production hosting must still meet the gates below.
 
 1. Deploy the bundle as a new isolated function or container with bounded hosting quotas. The public adapter has no JWT dependency and no database privileges; do not add service-role keys or GitHub credentials. Verify `/health`, MCP `initialize`, `tools/list` and all four calls, including negative inputs and partial results.
 2. Use a stable HTTPS domain with the ability to serve a root domain verification challenge, monitor traffic and provide privacy/terms/support information. A hosted function path alone may not permit root-domain verification.

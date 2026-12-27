@@ -12,4 +12,4 @@ Registry publication registers only metadata, not a hosted server. Clients still
 
 ## Public hosted preview (development)
 
-An optional public-only Streamable HTTP adapter is being developed separately from this local listing. See [remote preview limitations and deployment gates](../backend/devatlas-mcp/README.md). It is not yet a hosted or approved directory listing.
+A limited public-only Streamable HTTP adapter is hosted separately from the local listing. The [remote preview guide](../backend/devatlas-mcp/README.md) records its live endpoint, verified smoke tests, limits and production deployment gates. It is not yet an approved directory listing or remote registry entry.
