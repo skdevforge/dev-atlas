@@ -9,3 +9,7 @@ DevAtlas uses the namespace `io.github.skdevforge/devatlas`. The npm registry ve
 3. After success, verify the matching version through the [public registry API](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.skdevforge%2Fdevatlas).
 
 Registry publication registers only metadata, not a hosted server. Clients still run the npm executable locally and select their own repository path. No repository contents are submitted during registration. Versioned registry metadata is immutable: use a new package and server version for future changes. See [official registry publishing documentation](https://modelcontextprotocol.io/registry/github-actions).
+
+## Public hosted preview (development)
+
+A limited public-only Streamable HTTP adapter is hosted separately from the local listing. The [remote preview guide](../backend/devatlas-mcp/README.md) records its live endpoint, verified smoke tests, limits and production deployment gates. It is not yet an approved directory listing or remote registry entry.
