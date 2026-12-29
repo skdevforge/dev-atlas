@@ -7,6 +7,16 @@ import './instant.css'
 
 type Mode='modules'|'files'|'module'|'focus'
 type Scan={result:InstantResult;demo:boolean}
+const showcases=[
+ {repository:'expressjs/express',name:'Express',detail:'JavaScript · HTTP framework'},
+ {repository:'pallets/flask',name:'Flask',detail:'Python · web framework'},
+ {repository:'fastapi/fastapi',name:'FastAPI',detail:'Python · API framework'},
+ {repository:'honojs/hono',name:'Hono',detail:'TypeScript · web framework'},
+ {repository:'gothinkster/node-express-realworld-example-app',name:'RealWorld API',detail:'Node.js · application backend'},
+ {repository:'sindresorhus/ky',name:'Ky',detail:'TypeScript · HTTP client'},
+]
+const backendTypes=new Set(['backend-route','backend-handler','backend-service','edge-function','database-object'])
+
 export function InstantAtlas(){
   const [shared]=useState(()=>readInstantLink(window.location.search))
   const [input,setInput]=useState(shared?'https://github.com/'+shared.repository:'')
@@ -31,9 +41,9 @@ export function InstantAtlas(){
   useEffect(()=>{if(scan)resultRef.current?.scrollIntoView({block:'nearest',behavior:'instant'})},[scan])
   function show(next:Scan){stop();setProgress(null);setScan(next);setMode('modules');setSelected('');setNotice('');setError('')}
   function demo(){stop();setError('');try{const graph=createInstantDemo();show({result:{graph,candidateCount:graph.files.length,skipped:0},demo:true})}catch{setProgress(null);setError('The bundled example could not be analyzed.')}}
-  function submit(event:FormEvent){
-    event.preventDefault()
-    const repository=parseInstantRepository(input)
+  function submit(event:FormEvent){event.preventDefault();startScan(input,pin)}
+  function startScan(value:string,requestedCommit?:string){
+    const repository=parseInstantRepository(value)
     if(!repository){setError('Enter a public GitHub URL such as https://github.com/owner/repo.');return}
     stop();setScan(null);setError('');setNotice('');setProgress({phase:'Starting public repository scan',done:0,total:0})
     try{
@@ -48,7 +58,7 @@ export function InstantAtlas(){
       }
       next.onerror=()=>fail('The analyzer could not start. Reload or use the workspace folder import.')
       timer.current=window.setTimeout(()=>fail('Scan timed out. Try a smaller repository or use the local workspace.'),120000)
-      next.postMessage({repository,commit:pin})
+      next.postMessage({repository,commit:requestedCommit})
     }catch{stop();setProgress(null);setError('This browser could not start the analyzer. Try the local workspace.')}
   }
   async function copy(value:string,message:string){try{await navigator.clipboard.writeText(value);setNotice(message)}catch{setNotice('Copy the link manually from the field below.')}}
@@ -67,6 +77,10 @@ export function InstantAtlas(){
         <p className="instant-note">Reads supported public source only; up to {INSTANT_LIMITS.files} files. No code execution or source upload.</p>
       </form>
     </div>
+    <section className="instant-gallery" aria-label="Explore popular repositories">
+      <div className="instant-gallery-heading"><h2>Explore real codebases</h2><p>Choose a repository to build its graph from public source. Larger projects may be partial.</p></div>
+      <div className="instant-gallery-grid">{showcases.map(repo=><button type="button" key={repo.repository} className="instant-gallery-card" disabled={!!progress} onClick={()=>{setInput('https://github.com/'+repo.repository);setPin(undefined);startScan(repo.repository)}}><span className="instant-repo-mark" aria-hidden="true">{repo.name.slice(0,2).toUpperCase()}</span><span><strong>{repo.name}</strong><small>{repo.detail}</small><small className="instant-repo-address">{repo.repository}</small></span><span className="instant-repo-arrow" aria-hidden="true">↗</span></button>)}</div>
+    </section>
     {progress&&<div className="instant-progress" role="status" aria-live="polite"><div><strong>{progress.phase}</strong>{progress.total>0&&<span> · {progress.done}/{progress.total}</span>}</div><progress max={progress.total||undefined} value={progress.total?progress.done:undefined}/><button type="button" className="landing-outline" onClick={()=>{stop();setProgress(null);setNotice('Scan canceled.')}}>Cancel</button></div>}
     {error&&<div className="instant-error" role="alert">{error}</div>}
     {!scan&&notice&&<p className="instant-note" role="status">{notice}</p>}
@@ -78,6 +92,12 @@ export function InstantAtlas(){
       <div className="instant-stats"><div><strong>{graph.files.length}</strong><span>Indexed files</span></div><div><strong>{graph.dependencies.length}</strong><span>Verified imports</span></div><div><strong>{layers.frontendCount}</strong><span>Frontend files</span></div><div><strong>{layers.backendCount}</strong><span>Backend files</span></div></div>
       {graph.partial&&<p className="instant-warning">Partial graph: {scan.result.skipped} supported file(s) skipped or omitted; tree or analyzer limits may also apply. Missing edges are not proof of missing dependencies.</p>}
       <RepositoryOverviewGraph ariaLabel="Public repository graph" key={graph.repository+graph.commit+String(scan.demo)} graph={graph} layers={layers.byPath} selected={selected} mode={mode} onMode={setMode} onSelect={setSelected}/>
+      <section className="instant-backend" aria-label="Backend trace">
+        <div className="instant-gallery-heading"><h3>Backend trace</h3><p>Follow detected API calls, routes, handlers and SQL declarations. Static evidence only.</p></div>
+        <div className="instant-trace-summary">{[['Routes','backend-route'],['Handlers','backend-handler'],['Edge functions','edge-function'],['Database objects','database-object']].map(([label,type])=><div key={type}><strong>{graph.nodes.filter(n=>n.type===type).length}</strong><span>{label}</span></div>)}</div>
+        {graph.edges.some(e=>graph.nodes.some(n=>n.id===e.to&&backendTypes.has(n.type)))?<div className="instant-trace-list">{graph.edges.filter(e=>graph.nodes.some(n=>n.id===e.to&&backendTypes.has(n.type))).slice(0,12).map(edge=>{const from=graph.nodes.find(n=>n.id===edge.from),to=graph.nodes.find(n=>n.id===edge.to);return <div key={edge.id} className="instant-trace-row"><div><strong>{from?.label}</strong><small>{from?.path}:{from?.line}</small></div><span aria-label={edge.type}>→</span><div><strong>{to?.label}</strong><small>{to?.path}:{to?.line}</small></div><span className="instant-trace-status">{edge.status}</span></div>})}</div>:<p className="instant-note">No backend relationships resolved in this snapshot. This does not mean the repository has no backend.</p>}
+        {graph.nodes.some(n=>backendTypes.has(n.type))&&<details><summary>Detected backend locations</summary>{graph.nodes.filter(n=>backendTypes.has(n.type)).slice(0,20).map(n=><div className="instant-backend-location" key={n.id}><strong>{n.label}</strong><span>{n.path}:{n.line} · {n.status}</span></div>)}</details>}
+      </section>
       {share&&<div className="instant-share"><label htmlFor="instant-share-url">Public snapshot link</label><input id="instant-share-url" readOnly value={share} onFocus={e=>e.currentTarget.select()}/><button className="instant-text-button instant-readme-copy" type="button" onClick={()=>void copy('[Explore architecture with DevAtlas]('+share+')','README Markdown link copied.')}>Copy README Markdown link</button><p>Share this URL or the exported image. Recipients can rebuild the same public commit with supported analyzers; availability and scan limits still apply. No code or access token is embedded.</p></div>}
       {notice&&<p role="status" className="instant-note">{notice}</p>}
       <p className="instant-note">Static analysis only; frontend/backend classification is evidence-based, not proof of deployed architecture. File focus shows resolved import relationships.</p>
