@@ -44,7 +44,7 @@ function App() {
       const hash = window.location.hash
       // Section anchors on the public landing page must not open the workspace.
       if (hash === '#workspace' || hash === '#overview') setShowLanding(false)
-      else if (hash === '' || hash === '#install' || hash === '#devatlas-waitlist') setShowLanding(true)
+      else if (hash === '' || hash === '#examples' || hash === '#install' || hash === '#devatlas-waitlist') setShowLanding(true)
     }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)

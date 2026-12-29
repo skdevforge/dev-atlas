@@ -7,4 +7,4 @@ export interface AdapterUnresolvedImport { from: string; specifier: string; line
 export function languageForPath(filePath: string): AdapterLanguage | 'dart' | 'python' | null
 export function extractAdditionalSymbols(file: AdapterSourceFile, limit?: number): AdapterSymbol[]
 export function extractAdditionalImports(file: AdapterSourceFile): AdapterImport[]
-export function buildAdditionalDependencyGraph(files: AdapterSourceFile[], goModuleInput?: string | Array<{ module: string; directory?: string }>): { edges: AdapterDependencyEdge[]; unresolved: AdapterUnresolvedImport[] }
+export function buildAdditionalDependencyGraph(files: AdapterSourceFile[], goModuleInput?: string | Array<{ module: string; directory?: string }>, parsedImports?: Map<string, AdapterImport[]>): { edges: AdapterDependencyEdge[]; unresolved: AdapterUnresolvedImport[] }

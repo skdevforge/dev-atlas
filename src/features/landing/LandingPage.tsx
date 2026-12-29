@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import {PublicExamples} from './PublicExamples'
 import { DownloadAndWaitlist } from '../waitlist/DownloadAndWaitlist'
-import { desktopRelease, terminalInstall, terminalPackage, terminalChecksum } from '../../lib/distribution.mjs'
+import { desktopRelease, terminalInstall, terminalPackage, terminalChecksum, terminalPreview } from '../../lib/distribution.mjs'
 
 const github = 'https://github.com/skdevforge/dev-atlas'
 const asset = (name: string) => './demo/' + name
@@ -14,9 +15,9 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
     query.addEventListener('change', change)
     return () => query.removeEventListener('change', change)
   }, [])
-  async function copyInstall() {
+  async function copyInstall(command=terminalInstall) {
     try {
-      await navigator.clipboard.writeText(terminalInstall)
+      await navigator.clipboard.writeText(command)
       setCopyStatus('Copied')
     } catch {
       setCopyStatus('Select and copy the command manually.')
@@ -37,9 +38,9 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
           <div className="landing-hero-copy">
             <p className="landing-kicker"><span/> OPEN SOURCE · LOCAL-FIRST</p>
             <h1 id="landing-title">See how your<br className="landing-break"/> code connects<span>.</span></h1>
-            <p className="landing-description">Explore complex repositories, trace frontend-to-database relationships, and give coding agents structured architecture context.</p>
+            <p className="landing-description">Explore complex repositories, trace frontend-to-database relationships, spot potential dead code, and give coding agents structured architecture context.</p>
             <div className="landing-actions">
-              <a className="landing-primary" href={desktopRelease.installer}>↓ Download for Windows</a>
+              <a className="landing-primary" href="#examples">Explore example repos ↘</a><a className="landing-outline" href={desktopRelease.installer}>↓ Windows</a>
               <button type="button" className="landing-outline" onClick={onOpenWorkspace}>Try in browser <span aria-hidden="true">↗</span></button>
             </div>
             <p className="landing-caption">Windows x64 · v{desktopRelease.version} · No account required</p>
@@ -54,8 +55,9 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
         <section className="landing-features" aria-label="Three key features">
           <article><span className="landing-feature-icon feature-blue" aria-hidden="true">◇</span><h2>Visual code architecture</h2><p>Explore modules, files, verified imports and potential change impact.</p></article>
           <article><span className="landing-feature-icon feature-teal" aria-hidden="true">⇄</span><h2>Cross-layer tracing</h2><p>Follow supported API, handler, Edge Function and SQL relationships with source evidence.</p></article>
-          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>27 MCP tools</h2><p>Connect compatible coding agents to local repository, architecture and opt-in Git intelligence.</p></article>
+          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>28 MCP tools</h2><p>Find dead-code candidates and make architecture context available to coding agents.</p></article>
         </section>
+        <PublicExamples />
         <section id="install" className="landing-install" aria-labelledby="install-title">
           <div><h2 id="install-title">Choose how to install</h2><p>Start in your browser, download the Windows installer, or run the local web workspace and MCP server from a terminal.</p></div>
           <div className="landing-install-grid">
@@ -70,11 +72,11 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
             <article className="landing-install-card">
               <span className="landing-install-label">NODE.JS 22+ · CROSS-PLATFORM</span>
               <h3>Install with npm / npx</h3>
-              <p>Install DevAtlas CLI from the public npm registry, or download the versioned archive. No npm account or native installer required.</p>
+              <p>{terminalPreview?'Version 0.3.8 preview: install the tested GitHub Pages archive below. npm registry publication is pending owner approval.':'Install DevAtlas CLI from the public npm registry, or download the versioned archive.'} No npm account or native installer required.</p>
               <div className="landing-command"><code>{terminalInstall}</code><button type="button" onClick={()=>void copyInstall()}>Copy</button></div>
               {copyStatus&&<p className="landing-small" role="status">{copyStatus}</p>}
-              <p className="landing-small">Then run <code>devatlas web</code> or <code>devatlas mcp "D:/YourProject"</code>. The terminal package includes the browser workspace and MCP, not native Electron-only connections.</p>
-              <div className="landing-install-links"><a href={terminalPackage}>Package (.tgz)</a><a href={terminalChecksum}>SHA-256 checksum</a><a href={github+'/blob/main/docs/INSTALLATION.md'} target="_blank" rel="noopener noreferrer">Install guide ↗</a></div>
+              <p className="landing-small">Run in your project to configure Cursor, VS Code, Claude Code and Codex:</p><div className="landing-command"><code>devatlas setup --client all</code><button type="button" onClick={()=>void copyInstall("devatlas setup --client all")}>Copy setup</button></div><p className="landing-small">Run <code>devatlas web</code> for browser workspace, or <code>devatlas mcp "D:/YourProject"</code> for stdio. No native Electron-only connections.</p>
+              <div className="landing-install-links"><a href={terminalPackage}>{terminalPreview?'Preview package (.tgz)':'Package (.tgz)'}</a><a href={terminalChecksum}>SHA-256 checksum</a><a href={github+'/blob/main/docs/INSTALLATION.md'} target="_blank" rel="noopener noreferrer">Install guide ↗</a></div>
             </article>
           </div>
         </section>

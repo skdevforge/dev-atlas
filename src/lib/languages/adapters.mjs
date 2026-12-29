@@ -172,14 +172,14 @@ function candidates(file, item, goModules, javaRoots) {
   return []
 }
 
-export function buildAdditionalDependencyGraph(files, goModuleInput = '') {
+export function buildAdditionalDependencyGraph(files, goModuleInput = '', parsedImports = new Map()) {
   const supported = files.filter(file => ADDITIONAL_LANGUAGES.has(file.language))
   const paths = new Set(files.map(file => file.path)), edges = [], unresolved = []
   const goModules = (Array.isArray(goModuleInput) ? goModuleInput : [{ module: goModuleInput, directory: '' }])
     .filter(entry => entry && entry.module).map(entry => ({ module: entry.module, directory: entry.directory ?? '' }))
   const javaRoots = javaSourceRoots(files)
   for (const file of supported) {
-    for (const item of extractAdditionalImports(file)) {
+    for (const item of (parsedImports.get(file.path) ?? extractAdditionalImports(file))) {
       let targets = []
       if (file.language === 'go') {
         const dirs = candidates(file, item, goModules, javaRoots)

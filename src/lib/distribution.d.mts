@@ -4,3 +4,4 @@ export const terminalFilename: string
 export const terminalPackage: string
 export const terminalChecksum: string
 export const terminalInstall: string
+export const terminalPreview: boolean

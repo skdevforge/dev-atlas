@@ -11,8 +11,35 @@ concurrency:
   group: devatlas-mcp-registry
   cancel-in-progress: false
 jobs:
-  verify-package:
+  check-availability:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.check.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check whether the candidate is published to npm
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          name=$(jq -er '.packages[0].identifier' server.json)
+          version=$(jq -er '.packages[0].version' server.json)
+          versions=$(npm view "$name" versions --json)
+          if jq -e --arg v "$version" 'if type=="array" then index($v)!=null else .==$v end' <<<"$versions" >/dev/null; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "npm release is pending owner approval; rerun this workflow after publication." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  verify-package:
+    needs: check-availability
+    if: github.ref == 'refs/heads/main' && needs.check-availability.outputs.published == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
