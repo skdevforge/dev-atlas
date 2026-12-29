@@ -103,7 +103,8 @@ export async function scanPublicInstant(input, {commit: requestedCommit, fetcher
   const selected=[], seen=new Set()
   let plannedBytes=0
   // Keep root manifests available for Dart/Go import resolution.
-  const ordered=[...candidates].sort((a,b)=>Number(language(b.path)==='config')-Number(language(a.path)==='config') || a.path.localeCompare(b.path))
+  const auxiliary=entry=>Number(/(?:^|\/)(?:tests?|__tests__|fixtures|examples|docs|benchmarks?)(?:\/|$)|\.(?:spec|test)\.[^.]+$/i.test(entry.path))
+  const ordered=[...candidates].sort((a,b)=>Number(language(b.path)==='config')-Number(language(a.path)==='config') || auxiliary(a)-auxiliary(b) || a.path.localeCompare(b.path))
   for (const entry of ordered) {
     if(selected.length>=INSTANT_LIMITS.files) break
     if(seen.has(entry.path)||!SHA.test(entry.sha??'')||!Number.isInteger(entry.size)||entry.size<0||entry.size>INSTANT_LIMITS.fileBytes||plannedBytes+entry.size>INSTANT_LIMITS.sourceBytes)continue
