@@ -56,7 +56,11 @@ test('MCP stdio server initializes and exposes repository and function-graph too
 
     const listed = await request(2, 'tools/list')
     const names = listed.result.tools.map((tool) => tool.name)
-    assert.equal(names.length,27)
+    assert.equal(names.length,28)
+    assert.ok(names.includes('find_dead_code'))
+    const dead=await request(40,'tools/call',{name:'find_dead_code',arguments:{}})
+    assert.equal(dead.result.isError,undefined)
+    assert.equal(JSON.parse(dead.result.content[0].text).parser,'tree-sitter-wasm')
     assert.ok(names.includes('get_repository_summary'))
     assert.ok(names.includes('get_intelligence_capabilities'))
     assert.ok(names.includes('get_full_stack_architecture'))
