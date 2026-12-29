@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {PublicExamples} from './PublicExamples'
 import { DownloadAndWaitlist } from '../waitlist/DownloadAndWaitlist'
-import { desktopRelease, terminalInstall, terminalPackage, terminalChecksum } from '../../lib/distribution.mjs'
+import { desktopRelease, terminalInstall, terminalPackage, terminalChecksum, terminalPreview } from '../../lib/distribution.mjs'
 
 const github = 'https://github.com/skdevforge/dev-atlas'
 const asset = (name: string) => './demo/' + name
@@ -72,11 +72,11 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
             <article className="landing-install-card">
               <span className="landing-install-label">NODE.JS 22+ · CROSS-PLATFORM</span>
               <h3>Install with npm / npx</h3>
-              <p>Install DevAtlas CLI from the public npm registry, or download the versioned archive. No npm account or native installer required.</p>
+              <p>{terminalPreview?'Version 0.3.8 preview: install the tested GitHub Pages archive below. npm registry publication is pending owner approval.':'Install DevAtlas CLI from the public npm registry, or download the versioned archive.'} No npm account or native installer required.</p>
               <div className="landing-command"><code>{terminalInstall}</code><button type="button" onClick={()=>void copyInstall()}>Copy</button></div>
               {copyStatus&&<p className="landing-small" role="status">{copyStatus}</p>}
               <p className="landing-small">Run in your project to configure Cursor, VS Code, Claude Code and Codex:</p><div className="landing-command"><code>devatlas setup --client all</code><button type="button" onClick={()=>void copyInstall("devatlas setup --client all")}>Copy setup</button></div><p className="landing-small">Run <code>devatlas web</code> for browser workspace, or <code>devatlas mcp "D:/YourProject"</code> for stdio. No native Electron-only connections.</p>
-              <div className="landing-install-links"><a href={terminalPackage}>Package (.tgz)</a><a href={terminalChecksum}>SHA-256 checksum</a><a href={github+'/blob/main/docs/INSTALLATION.md'} target="_blank" rel="noopener noreferrer">Install guide ↗</a></div>
+              <div className="landing-install-links"><a href={terminalPackage}>{terminalPreview?'Preview package (.tgz)':'Package (.tgz)'}</a><a href={terminalChecksum}>SHA-256 checksum</a><a href={github+'/blob/main/docs/INSTALLATION.md'} target="_blank" rel="noopener noreferrer">Install guide ↗</a></div>
             </article>
           </div>
         </section>

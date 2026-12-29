@@ -17,7 +17,13 @@
 The backend analyzer only supports documented JS/TS/Dart/SQL patterns; Flask's Python architecture is not fully traced. Missing matches remain unresolved. Public example candidate counts are not definitive defects in the upstream repositories.
 
 ## One-command MCP setup
-After installing the **v0.3.8 or newer** published CLI with Node.js 22+ and npm, open the project folder in a terminal:
+After installing the **v0.3.8 or newer** CLI with Node.js 22+ and npm, open the project folder in a terminal. If registry publication is pending, the Pages preview has the same 28 tools and setup command. Install from the checksum-verified [preview archive](https://skdevforge.github.io/dev-atlas/downloads/devatlas-cli-0.3.8-preview.tgz) while it is offered on the landing page:
+
+```sh
+npm install -g https://skdevforge.github.io/dev-atlas/downloads/devatlas-cli-0.3.8-preview.tgz
+```
+
+Once published to npm:
 
 ```sh
 npm install -g @skdevforge/devatlas-cli@0.3.8
@@ -36,4 +42,4 @@ Use `devatlas setup --client cursor`, `vscode`, `claude-code`, or `codex` for a 
 For Claude Desktop and other stdio MCP clients, use the manual Connections → MCP generator and merge its `mcpServers` entry into the client's documented local config. Client-specific approval and actual launch must still be verified on the user's machine. Never share a server that gives an agent access to private source unless its privacy settings are appropriate.
 
 ## Release order
-0.3.8 is a candidate until published. The current public 0.3.7 CLI still has 27 tools and does not implement setup. Merge only after CI review, run the **Stage DevAtlas CLI on npm** workflow, approve its staged package with owner 2FA, verify registry version 0.3.8, then rerun Pages deployment and MCP Registry workflows. Pages deliberately checks the exact published archive; it cannot mirror an unpublished candidate. Windows release CI builds the separate installer. Do not overwrite v0.3.7 artifacts.
+0.3.8 is a candidate until published. The current public 0.3.7 CLI still has 27 tools and does not implement setup. Merge only after CI review, run the **Stage DevAtlas CLI on npm** workflow, approve its staged package with owner 2FA, verify registry version 0.3.8, then rerun Pages deployment and MCP Registry workflows. Pages deploys the independently built website even if npm publication is pending, serves a separately named preview package only after packaged CLI smoke tests, and keeps the immutable stable registry archive. When the registry version becomes public, rerun Pages to switch to the verified published archive. The Windows download remains on the previous release until a new asset exists. Windows release CI builds the separate installer. Do not overwrite v0.3.7 artifacts.

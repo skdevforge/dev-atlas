@@ -28,24 +28,73 @@ jobs:
         run: npm install
       - name: Run tests
         run: npm test
-      - name: Build site
-        run: npm run build
-      - name: Mirror the immutable published npm archive
+      - name: Check distribution availability
+        id: distribution
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           version=$(node --input-type=module -e "import {terminalVersion} from './src/lib/distribution.mjs'; console.log(terminalVersion)")
-          mkdir -p dist/downloads
-          filename=$(npm pack --ignore-scripts --pack-destination dist/downloads --json "@skdevforge/devatlas-cli@$version" | jq -er '.[0].filename')
-          target="devatlas-cli-$version.tgz"
-          if [ "$filename" != "$target" ]; then mv "dist/downloads/$filename" "dist/downloads/$target"; fi
-          expected=$(npm view "@skdevforge/devatlas-cli@$version" dist.shasum)
-          actual=$(sha1sum "dist/downloads/$target" | cut -d' ' -f1)
-          test "$actual" = "$expected"
-          (cd dist/downloads && sha256sum "$target" > "$target.sha256")
-      - name: Install published terminal archive and verify CLI
+          package='@skdevforge/devatlas-cli'
+          versions=$(npm view "$package" versions --json)
+          stable=$(npm view "$package" version)
+          if jq -e --arg v "$version" 'if type=="array" then index($v)!=null else .==$v end' <<<"$versions" >/dev/null; then
+            preview=false
+          else
+            preview=true
+          fi
+          # Keep a verified existing Windows download until the new installer is released.
+          desktop="$version"
+          if ! gh release view "v$desktop" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[].name" 2>/dev/null | grep -Fx "DevAtlas.Setup.$desktop.exe" >/dev/null; then
+            desktop=0.3.7
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
+          echo "preview=$preview" >> "$GITHUB_OUTPUT"
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
+      - name: Build site
+        env:
+          VITE_DEVATLAS_CLI_PREVIEW: ${{ steps.distribution.outputs.preview }}
+          VITE_DEVATLAS_DESKTOP_VERSION: ${{ steps.distribution.outputs.desktop }}
+        run: npm run build
+      - name: Publish the immutable registry archive or a separately named tested preview
+        id: archive
+        shell: bash
+        env:
+          VERSION: ${{ steps.distribution.outputs.version }}
+          STABLE: ${{ steps.distribution.outputs.stable }}
+          PREVIEW: ${{ steps.distribution.outputs.preview }}
         run: |
-          npm install -g --prefix "$RUNNER_TEMP/devatlas-cli-test" --ignore-scripts ./dist/downloads/devatlas-cli-*.tgz
+          set -euo pipefail
+          mkdir -p dist/downloads
+          mirror() {
+            local v="$1" filename target expected actual
+            filename=$(npm pack --ignore-scripts --pack-destination dist/downloads --json "@skdevforge/devatlas-cli@$v" | jq -er '.[0].filename')
+            target="devatlas-cli-$v.tgz"
+            if [ "$filename" != "$target" ]; then mv "dist/downloads/$filename" "dist/downloads/$target"; fi
+            expected=$(npm view "@skdevforge/devatlas-cli@$v" dist.shasum)
+            actual=$(sha1sum "dist/downloads/$target" | cut -d' ' -f1)
+            test "$actual" = "$expected"
+            (cd dist/downloads && sha256sum "$target" > "$target.sha256")
+          }
+          if [ "$PREVIEW" = true ]; then
+            node scripts/package-cli.mjs
+            target="devatlas-cli-$VERSION-preview.tgz"
+            mv "dist/downloads/devatlas-cli-$VERSION.tgz" "dist/downloads/$target"
+            rm "dist/downloads/devatlas-cli-$VERSION.tgz.sha256"
+            (cd dist/downloads && sha256sum "$target" > "$target.sha256")
+            mirror "$STABLE"
+          else
+            target="devatlas-cli-$VERSION.tgz"
+            mirror "$VERSION"
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+      - name: Install selected terminal archive and verify CLI
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.target }}
+        run: |
+          npm install -g --prefix "$RUNNER_TEMP/devatlas-cli-test" --ignore-scripts "./dist/downloads/$ARCHIVE"
           node scripts/smoke-cli.mjs "$RUNNER_TEMP/devatlas-cli-test/bin/devatlas"
       - name: Configure Pages
         uses: actions/configure-pages@v5
