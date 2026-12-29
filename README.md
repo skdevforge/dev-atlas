@@ -30,7 +30,7 @@ Sign in with Google, GitHub or email/password from the website or workspace. An 
 
 [Try in browser](https://skdevforge.github.io/dev-atlas/) · [Windows installer v0.3.7](https://github.com/skdevforge/dev-atlas/releases/tag/v0.3.7) · [Installation guide](docs/INSTALLATION.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Connection workflow](docs/REPOSITORY_CONNECTION_FLOW.md) · [OAuth owner setup](docs/OAUTH_SETUP.md).
 
-Node.js 22+ terminal option (local web workspace and 27-tool MCP server, not Electron):
+Node.js 22+ terminal option (local web workspace and MCP server, not Electron):
 
 ```sh
 npm install -g @skdevforge/devatlas-cli
@@ -38,6 +38,10 @@ devatlas web
 ```
 
 The Windows v0.3.7 installer has passed CI installation and renderer smoke tests; verify its checksum and keep OS security enabled (the installer is unsigned). Web/CLI v0.3.7 includes the new workspace UI and 27-tool MCP server. [The public npm package](https://www.npmjs.com/package/@skdevforge/devatlas-cli) is live at v0.3.7. The [versioned GitHub Pages archive](https://skdevforge.github.io/dev-atlas/downloads/devatlas-cli-0.3.7.tgz) remains an alternative; see [npm publishing](docs/NPM_PUBLISHING.md).
+
+## New in the v0.3.8 candidate
+
+Explore pinned metadata snapshots of Express, Flask, Supabase JS and TakeNote, plus an original full-stack walkthrough, directly from the landing page. Local MCP adds Tree-sitter-based JS/TS analysis, review-only dead-code detection and project-scoped one-command setup. [Details, coverage and release order](docs/CODE_INTELLIGENCE_V038.md).
 
 ## Why DevAtlas?
 
@@ -72,11 +76,12 @@ DevAtlas includes a local, read-only Model Context Protocol (MCP) server. MCP-co
 
 **MCP directory listings:** [Glama — DevAtlas](https://glama.ai/mcp/servers/skdevforge/dev-atlas) · [Official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.skdevforge%2Fdevatlas). Use the Glama listing to follow discovery and inspection status; install and run DevAtlas locally using the commands below. Glama-hosted deployment is not required for local use.
 
-### Available tools (27)
+### Available tools (28 in v0.3.8 candidate)
 
 | Tool | What the agent can do |
 |---|---|
 | `get_intelligence_capabilities` | Discover the shared intelligence schema, evidence statuses, interfaces, and no-mandatory-sign-in access policy |
+| `find_dead_code` | Review candidate JS/TS unreachable files, unused exports and unreferenced functions (Tree-sitter, no deletion) |
 | `get_repository_summary` | Read repository identity, index coverage, and graph counts |
 | `refresh_repository_index` | Re-scan after local code changes |
 | `search_code` | Search indexed files and extracted symbols |
@@ -129,6 +134,16 @@ npm run mcp:start -- "D:\\Projects\\my-app"
 
 The MCP process indexes the configured repository when it starts. After editing code, call `refresh_repository_index` to update the in-memory index.
 
+### One-command client setup (v0.3.8 candidate)
+
+After v0.3.8 is published and installed globally, run from the repository you want to index:
+
+```sh
+devatlas setup --client all
+```
+
+Creates scoped configurations for Cursor, VS Code, Claude Code and Codex. Use `--dry-run` to preview; existing unrelated server entries are preserved. See [release and setup notes](docs/CODE_INTELLIGENCE_V038.md).
+
 ### Connect an MCP client
 
 Add a server entry to your MCP client's configuration. The exact configuration-file location depends on the client.
@@ -175,7 +190,7 @@ See [MCP setup and tool reference](docs/MCP_AGENT_INTEGRATION.md) for details.
 - Both the browser Code Atlas and local MCP scanner recognise Dart, Python, JavaScript, TypeScript, Java, Go, and Rust source files. Shared modular adapters in `src/lib/languages/adapters.mjs` are used by the browser and MCP server, avoiding a separate browser-only language implementation.
 - Browser indexing supports up to 5,000 files, source files up to 2 MiB each, 100 MiB total source text per import, and 10,000 persisted symbols. The local MCP scanner retains its separate 20,000-file and 50,000-symbol limits.
 - The MCP scanner indexes up to 20,000 supported files, reads source files up to 2 MiB each, and caps source text at 100 MiB per scan. Symbol extraction is capped at 50,000 declarations.
-- Symbol and import extraction are heuristic first-pass analysis, not compiler-grade parsing. Complex syntax, dynamic imports, generated code, and some package layouts may be missed.
+- Local MCP JS/JSX/TS/TSX declarations and literal imports use Tree-sitter when parsing succeeds; the browser and other languages use heuristic adapters. Resolution is not compiler-grade. Complex syntax, dynamic imports, generated code, and some package layouts may be missed.
 - A dependency is marked verified only when an explicit import/export/part directive resolves to another indexed source file. Unresolved imports are not promoted to verified edges.
 - Reverse dependency traversal reports potential impact, not guaranteed runtime breakage.
 - Function call relationships are a separate detailed graph. Unique-name matches are heuristic static candidates, not compiler- or runtime-proven calls; ambiguous and unindexed calls are surfaced as unresolved. Main architecture graph visibility is unchanged.
@@ -265,7 +280,7 @@ Run the local manual advisory before a push and open the JSON in **Pre-push Risk
 
 ## Unified DevAtlas MCP intelligence (M31)
 
-The local MCP server now registers **27 tools**, including every named M31 roadmap tool: frontend-to-database tracing, data-flow explanation, API/backend mapping, SQL impact, Edge Function context, commit diff summaries, cross-layer impact, architecture snapshot comparisons, Git timeline and pre-push advisory. The eight new tools have versioned evidence envelopes. See [complete tool reference](docs/MCP_AGENT_INTEGRATION.md) and [M31 contract](docs/architecture/M31-INTELLIGENCE-CONTRACT.md).
+The v0.3.8 candidate local MCP server registers **28 tools**, including every named M31 roadmap tool: frontend-to-database tracing, data-flow explanation, API/backend mapping, SQL impact, Edge Function context, commit diff summaries, cross-layer impact, architecture snapshot comparisons, Git timeline and pre-push advisory. The eight new tools have versioned evidence envelopes. See [complete tool reference](docs/MCP_AGENT_INTEGRATION.md) and [M31 contract](docs/architecture/M31-INTELLIGENCE-CONTRACT.md).
 
 Local core queries require no account. Commit tools require explicit `DEVATLAS_GIT_HISTORY=1` and local immutable commit hashes. Results are bounded and static; dynamic runtime dispatch, broader framework support, live GitHub discovery/import through MCP and multi-client manual validation remain incomplete.
 

@@ -3,7 +3,7 @@ import {realpath,stat} from 'node:fs/promises'
 import {createReadStream} from 'node:fs'
 import path from 'node:path'
 
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.gif':'image/gif','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'}
+const types={'.json':'application/json; charset=utf-8','.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.gif':'image/gif','.png':'image/png','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2'}
 export async function startLocalWeb({root,port=4173}){
  if(!Number.isInteger(port)||port<0||port>65535)throw new Error('Invalid port.')
  const directory=await realpath(root)

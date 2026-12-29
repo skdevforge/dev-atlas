@@ -22,9 +22,9 @@ await service.refresh()
 const gitHistoryQueries = createGitHistoryQueries({repositoryPath,service,enabled:process.env.DEVATLAS_GIT_HISTORY==='1',storeDirectory:process.env.DEVATLAS_GIT_HISTORY_STORE})
 
 const server = new McpServer(
-  { name: 'devatlas', version: '0.3.6' },
+  { name: 'devatlas', version: '0.3.8' },
   {
-    instructions: 'You are connected to a local DevAtlas code intelligence index. Start with get_repository_summary or search_code. Use get_symbol_context and get_file for evidence. Use get_function_call_graph for a separate function-level call graph and analyze_function_impact for potential callers affected by a function change. Function edges are heuristic static-name candidates, not compiler guarantees. Use get_dependencies and analyze_impact for verified file import relationships. Only edges labelled verified are confirmed internal imports. Refresh after repository changes. Do not treat heuristic results as compiler guarantees.',
+    instructions: 'You are connected to a local DevAtlas code intelligence index. Start with get_repository_summary or search_code. Use get_symbol_context and get_file for evidence. Use get_function_call_graph for a separate function-level call graph and analyze_function_impact for potential callers affected by a function change. Function edges are heuristic static-name candidates, not compiler guarantees. Use get_dependencies and analyze_impact for verified file import relationships. Only edges labelled verified are confirmed internal imports. Use find_dead_code to review candidate JS/TS unused code; never assume a candidate is safe to delete. Refresh after repository changes. Do not treat heuristic results as compiler guarantees.',
   },
 )
 
@@ -72,6 +72,7 @@ register('get_cross_layer_impact','Find bounded potential upstream and downstrea
 const hashInput=z.string().regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/)
 register('get_commit_diff_summary','Read path/status counts for an explicit local commit relative to its first parent (or root). Opt-in local Git history; no patch bodies or network.',z.object({commit_id:hashInput,limit:resultLimit}).strict(),({commit_id,limit})=>getCommitDiffSummary(repositoryPath,{commitId:commit_id,limit,enabled:process.env.DEVATLAS_GIT_HISTORY==='1'}))
 register('compare_architecture_snapshots','Compare two explicit immutable local commit trees using bounded static cross-layer analysis and verified imports. Requires local Git history opt-in. No checkout changes or network.',z.object({old_commit:hashInput,new_commit:hashInput,limit:resultLimit}).strict(),({old_commit,new_commit,limit})=>compareArchitectureSnapshots(repositoryPath,{oldCommit:old_commit,newCommit:new_commit,limit,enabled:process.env.DEVATLAS_GIT_HISTORY==='1'}))
+register('find_dead_code','Identify review-only JS/JSX/TS/TSX unreachable files, unused exports and unreferenced functions from the local Tree-sitter index. Supply indexed entry paths to improve reachability. No files are changed.',z.object({entry_files:z.array(pathInput).max(100).optional(),limit:z.number().int().min(1).max(500).optional()}).strict(),({entry_files,limit})=>service.findDeadCode({entryFiles:entry_files,limit}))
 register('get_repository_summary', 'Get the indexed repository identity, coverage, module/file/symbol counts, dependency counts, and analysis limitations.', z.object({}), () => service.getSummary())
 register('refresh_repository_index', 'Re-scan the configured local repository after files have changed. Reads source locally and does not upload it.', z.object({}), () => service.refresh())
 register('search_code', 'Search indexed file paths and extracted symbols across Dart, Python, JavaScript, TypeScript, Java, Go, and Rust by name, kind, path, or declaration signature.', z.object({ query: z.string().min(1), limit: z.number().int().min(1).max(100).optional() }), ({ query, limit }) => service.searchCode(query, limit))

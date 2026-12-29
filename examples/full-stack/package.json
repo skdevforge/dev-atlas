@@ -1,0 +1,1 @@
+{"private":true,"main":"web/client.ts","exports":{"./api":"./api/routes.ts"}}

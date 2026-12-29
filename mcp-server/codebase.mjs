@@ -1,3 +1,5 @@
+import {parseSyntax,syntaxGrammar} from './treeSitter.mjs'
+import {findDeadCode} from './deadCode.mjs'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { buildRepositoryIndex } from '../src/lib/repositoryIndex.mjs'
@@ -118,17 +120,22 @@ export async function createCodebaseService(repositoryPath) {
     repositoryIndex.repositoryName = path.basename(root)
     const maxSymbols = 50000
     const baseSymbols = buildSymbolIndex(sourceFiles.filter((file) => ['dart','python'].includes(file.language)), undefined, maxSymbols)
+    const syntax = new Map()
+    for (const file of sourceFiles) if (syntaxGrammar(file)) syntax.set(file.path, await parseSyntax(file))
     const extraSymbols = []
     const remainingSymbols = Math.max(0, maxSymbols - baseSymbols.symbols.length)
     for (const file of sourceFiles) {
       if (remainingSymbols <= extraSymbols.length) break
-      if (!['dart','python','sql'].includes(file.language)) extraSymbols.push(...extractAdditionalSymbols(file, remainingSymbols - extraSymbols.length))
+      if (!['dart','python','sql'].includes(file.language)) {
+        const parsed = syntax.get(file.path)
+        extraSymbols.push(...(parsed?.ok ? parsed.symbols.slice(0, remainingSymbols - extraSymbols.length) : extractAdditionalSymbols(file, remainingSymbols - extraSymbols.length)))
+      }
     }
     const combinedSymbols = baseSymbols.symbols.concat(extraSymbols)
     const symbols = { ...baseSymbols, symbols: combinedSymbols, summary: { ...baseSymbols.summary, totalSymbols: combinedSymbols.length, truncated: baseSymbols.summary.truncated || combinedSymbols.length >= maxSymbols } }
     const packageName = packageNameFromManifests(manifests)
     const baseDependencies = buildDependencyGraph(sourceFiles.filter((file) => ['dart','python'].includes(file.language)), { packageName })
-    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests))
+    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests), new Map([...syntax].filter(([,v])=>v.ok).map(([p,v])=>[p,v.imports])))
     const dependencies = { ...baseDependencies, edges: baseDependencies.edges.concat(additionalDependencies.edges), unresolved: baseDependencies.unresolved.concat(additionalDependencies.unresolved) }
     const hierarchy = buildHierarchicalGraph(repositoryIndex.files, dependencies.edges)
     const functionCallGraph = buildFunctionCallGraph(sourceFiles.filter(file=>file.language!=='sql'), symbols.symbols)
@@ -140,6 +147,8 @@ export async function createCodebaseService(repositoryPath) {
       repository: { name: path.basename(root), path: root, indexedAt: new Date().toISOString(), projectType: repositoryIndex.projectType },
       files: repositoryIndex.files,
       sourceFiles,
+      syntax,
+      manifests,
       symbols: symbols.symbols,
       dependencies,
       functionCallGraph,
@@ -196,7 +205,7 @@ export async function createCodebaseService(repositoryPath) {
     const data = requireSnapshot()
     return {
       repository: data.repository,
-      coverage: data.coverage,
+      coverage: {...data.coverage, treeSitterParsedFiles:[...data.syntax.values()].filter(v=>v.ok).length, treeSitterFallbackFiles:[...data.syntax.values()].filter(v=>!v.ok).length},
       counts: {
         files: data.files.length,
         modules: data.modules.length,
@@ -210,7 +219,7 @@ export async function createCodebaseService(repositoryPath) {
       },
       limitations: [
         'Source analysis supports Dart, Python, JavaScript, TypeScript, Java, Go, and Rust using lightweight language adapters.',
-        'Symbol and import extraction are heuristic first-pass analysis, not compiler-grade parsing; language-specific resolution may be incomplete.',
+        'Local JS/JSX/TS/TSX declarations and literal imports use Tree-sitter when parsing succeeds; other languages and failed parses use heuristic adapters. Resolution is not compiler-grade.',
         'Only explicit imports resolved to another indexed file become verified dependency edges.',
         'Manifest entries are declared packages, not proof that a package is installed or used.',
         'Function call relationships are heuristic static-name candidates, not compiler or runtime guarantees.',
@@ -345,6 +354,7 @@ export async function createCodebaseService(repositoryPath) {
   return {
     refresh,
     getSummary,
+    findDeadCode: options => findDeadCode(requireSnapshot(), options),
     getFullStackArchitecture,
     queryArchitecture,
     searchCode,

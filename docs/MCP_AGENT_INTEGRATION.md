@@ -46,7 +46,11 @@ A generic MCP configuration uses a command and argument list:
 
 Replace the example paths with the actual DevAtlas checkout and repository paths on the same computer. Restart the MCP client after changing its configuration. Configuration-file locations differ between MCP clients; follow the host application's current instructions.
 
-## Tool reference (27 registered tools)
+## Quick setup (v0.3.8 candidate)
+
+After the new CLI is installed globally, run `devatlas setup --client all` in the desired project. See [supported clients and release status](CODE_INTELLIGENCE_V038.md).
+
+## Tool reference (28 registered tools in v0.3.8 candidate)
 
 | Tool | Input | Result |
 |---|---|---|
@@ -58,6 +62,7 @@ Replace the example paths with the actual DevAtlas checkout and repository paths
 | `get_authorized_github_graph` | optional limit (1–200) | Read an explicitly configured authorized metadata graph; no credentials, network or arbitrary paths |
 | `list_backend_providers` | none | Optional provider metadata capabilities and consent policy; no credentials |
 | `evaluate_backend_connection` | provider, project_ref, enabled, explicit_consent, credential_available | Local readiness check only; no network request or raw credentials |
+| `find_dead_code` | entry_files?, limit? | Tree-sitter JS/TS advisory candidates and coverage; never modifies source |
 | `get_repository_summary` | none | Repository identity, index coverage, counts, limitations |
 | `refresh_repository_index` | none | Rebuild the local in-memory index |
 | `search_code` | `query`, optional `limit` | Matching indexed paths and symbols |
@@ -122,7 +127,7 @@ The inspector is an optional development utility; it is not required for normal 
 
 ## Automated protocol smoke test
 
-The Node test suite starts the MCP server as a child process against a temporary repository, performs the MCP initialize handshake, checks all 27 registered tools, invokes the new cross-layer and commit query endpoints (including opt-in denial), and calls `get_file` to confirm that an indexed source excerpt is returned. This verifies the stdio protocol path in CI; host-specific configuration still needs a manual check in the target MCP client.
+The Node test suite starts the MCP server as a child process against a temporary repository, performs the MCP initialize handshake, checks all 28 registered tools in v0.3.8 candidate, invokes the new cross-layer and commit query endpoints (including opt-in denial), and calls `get_file` to confirm that an indexed source excerpt is returned. This verifies the stdio protocol path in CI; host-specific configuration still needs a manual check in the target MCP client.
 
 
 ## Implementation sequence and safety gates
@@ -131,7 +136,7 @@ The implemented first M27 slice is described in [M27 first slice](architecture/M
 
 ## M31 cross-layer and commit intelligence
 
-All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 27 tools.
+All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 28 tools in v0.3.8 candidate.
 
 Cross-layer queries use the full cached bounded snapshot, not a truncated display response. Select exactly one current `node_id` (from the architecture graph) or exact repository-relative `file_path` where required. The trace and explanation tools accept at most 30 paths; other query limits are 1–100, and traversal depth is 1–12. Read the `data.truncated`, `data.sourcePartial`, unresolved entries, coverage and evidence fields. An empty path is not proof that a relationship does not exist. Refresh after source changes.
 
