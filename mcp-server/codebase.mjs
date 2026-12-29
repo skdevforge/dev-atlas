@@ -8,6 +8,7 @@ import { parseExternalDependencies } from '../src/lib/externalDependencies.mjs'
 import { languageForPath, extractAdditionalSymbols, buildAdditionalDependencyGraph } from './languageSupport.mjs'
 import { createArchitectureQueries } from '../src/lib/intelligence/architectureQueries.mjs'
 import { analyzeFullStackArchitecture, isFullStackSourcePath, FULL_STACK_LIMITS } from '../src/lib/intelligence/fullStackArchitecture.mjs'
+import { findDeadCode } from './deadCode.mjs'
 import { buildFunctionCallGraph, analyzeFunctionImpact } from './functionCallGraph.mjs'
 
 const IGNORED = new Set(['.git', '.dart_tool', '.idea', '.pytest_cache', '.mypy_cache', '.tox', '.venv', '.next', '.gradle', '__pycache__', 'build', 'coverage', 'dist', 'node_modules', 'pods', 'target', 'venv', 'vendor'])
@@ -140,6 +141,7 @@ export async function createCodebaseService(repositoryPath) {
       repository: { name: path.basename(root), path: root, indexedAt: new Date().toISOString(), projectType: repositoryIndex.projectType },
       files: repositoryIndex.files,
       sourceFiles,
+      manifests,
       symbols: symbols.symbols,
       dependencies,
       functionCallGraph,
@@ -345,6 +347,7 @@ export async function createCodebaseService(repositoryPath) {
   return {
     refresh,
     getSummary,
+    findDeadCode: options => findDeadCode(requireSnapshot(),options),
     getFullStackArchitecture,
     queryArchitecture,
     searchCode,

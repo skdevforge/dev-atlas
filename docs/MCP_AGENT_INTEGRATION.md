@@ -131,7 +131,7 @@ The implemented first M27 slice is described in [M27 first slice](architecture/M
 
 ## M31 cross-layer and commit intelligence
 
-All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 27 tools.
+All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 28 tools.
 
 Cross-layer queries use the full cached bounded snapshot, not a truncated display response. Select exactly one current `node_id` (from the architecture graph) or exact repository-relative `file_path` where required. The trace and explanation tools accept at most 30 paths; other query limits are 1–100, and traversal depth is 1–12. Read the `data.truncated`, `data.sourcePartial`, unresolved entries, coverage and evidence fields. An empty path is not proof that a relationship does not exist. Refresh after source changes.
 
@@ -146,3 +146,7 @@ Set `DEVATLAS_PRE_PUSH_ADVISORY=1` only in an owner-configured local MCP process
 ## Guided client configuration
 
 Open Connections → Connect AI agents (MCP). Install the pinned terminal archive using the copyable command (Node.js 22+ and npm), choose your local checkout and installed CLI entry, select VS Code, Cursor or Claude Desktop, and copy the generated JSON. Windows detects the default npm global CLI path and offers native path pickers; custom npm prefixes can be selected manually. Merge the server entry into your existing configuration without overwriting other entries. Reopen the client. The optional exported graph snapshot uses explicit opt-in environment variables; no saved authorization is exposed. The wizard generates configuration only; it does not install software, edit client settings or connect to a model provider.
+
+## Tree-sitter and one-command setup (0.3.8)
+
+Use `devatlas setup all` after installing the new CLI, or choose a single client. Call `find_dead_code` for bounded read-only JS/TS candidates with coverage, reasons and line evidence. See [quick setup and caveats](QUICK_MCP_SETUP.md).
