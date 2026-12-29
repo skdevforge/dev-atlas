@@ -15,7 +15,8 @@ let web,mcp
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 async function stop(child){if(child&&child.exitCode===null){child.kill();await once(child,'exit')}}
 try{
- await writeFile(path.join(temp,'main.js'),'export function hello(){return 1}')
+ await writeFile(path.join(temp,'main.js'),'function unused(){return 1}')
+ const setup=execFileSync(process.execPath,[bin,'setup','all','--repo',temp],{encoding:'utf8'});assert.match(setup,/cursor: configured/);assert.match(setup,/gemini: configured/)
  const reservation=createServer();await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve))
  const port=reservation.address().port
  await new Promise(resolve=>reservation.close(resolve))
@@ -44,8 +45,9 @@ try{
  const ready=await request(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'package-smoke',version:'1.0'}})
  assert.equal(ready.error,undefined)
  mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n')
- const list=await request(2,'tools/list');assert.equal(list.result.tools.length,27)
+ const list=await request(2,'tools/list');assert.equal(list.result.tools.length,28)
  const called=await request(3,'tools/call',{name:'get_repository_summary',arguments:{}})
  assert.notEqual(called.result.isError,true)
- console.log('Packaged CLI smoke passed: version, loopback web, GIF, 27 MCP tools and repository summary.')
+ const dead=await request(4,'tools/call',{name:'find_dead_code',arguments:{}});assert.equal(dead.result.isError,undefined);const report=JSON.parse(dead.result.content[0].text);assert.equal(report.parser,'tree-sitter-wasm');assert.equal(report.counts.unusedFunctions,1)
+ console.log('Packaged CLI smoke passed: version, loopback web, GIF, 28 MCP tools and repository summary.')
 }finally{await stop(web);await stop(mcp);await rm(temp,{recursive:true,force:true})}
