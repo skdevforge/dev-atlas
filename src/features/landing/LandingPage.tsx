@@ -56,7 +56,7 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
         <section className="landing-features" aria-label="Three key features">
           <article><span className="landing-feature-icon feature-blue" aria-hidden="true">◇</span><h2>Visual code architecture</h2><p>Explore modules, files, verified imports and potential change impact.</p></article>
           <article><span className="landing-feature-icon feature-teal" aria-hidden="true">⇄</span><h2>Cross-layer tracing</h2><p>Follow supported API, handler, Edge Function and SQL relationships with source evidence.</p></article>
-          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>27 MCP tools</h2><p>Connect compatible coding agents to local repository, architecture and opt-in Git intelligence.</p></article>
+          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>28 MCP tools</h2><p>Connect compatible coding agents to local repository, architecture and opt-in Git intelligence.</p></article>
         </section>
         <section id="install" className="landing-install" aria-labelledby="install-title">
           <div><h2 id="install-title">Choose how to install</h2><p>Start in your browser, download the Windows installer, or run the local web workspace and MCP server from a terminal.</p></div>
