@@ -19,8 +19,8 @@ try{
  await context.route('https://api.github.com/**',async route=>{
   const url=route.request().url();calls.push(url)
   const headers={'access-control-allow-origin':'*'}
-  if(url.endsWith('/repos/'+repo))return route.fulfill({status:200,headers,json:{private:false,default_branch:'main'}})
-  if(url.includes('/repos/'+repo+'/commits/'))return route.fulfill({status:200,headers,json:{sha:commit,commit:{tree:{sha:tree}}}})
+  if(url.endsWith('/repos/'+repo)||url.endsWith('/repos/expressjs/express'))return route.fulfill({status:200,headers,json:{private:false,default_branch:'main'}})
+  if(url.includes('/repos/'+repo+'/commits/')||url.includes('/repos/expressjs/express/commits/'))return route.fulfill({status:200,headers,json:{sha:commit,commit:{tree:{sha:tree}}}})
   if(url.includes('/git/trees/'+tree))return route.fulfill({status:200,headers,json:{sha:tree,truncated:false,tree:entries}})
   return route.fulfill({status:404,headers,body:'Not found'})
  })
@@ -36,6 +36,7 @@ try{
  await section.getByRole('heading',{name:'Task app · example architecture'}).waitFor()
  assert.equal(await page.getByRole('dialog').count(),0)
  assert.equal(calls.length,0)
+ assert.ok(await section.getByRole('region',{name:'Backend trace'}).isVisible())
  assert.equal(await section.locator('[data-repository-node]').count(),4)
  await section.locator('[data-repository-node="frontend"]').click()
  await section.locator('[data-repository-node="frontend/App.tsx"]').click()
@@ -58,6 +59,9 @@ try{
  assert.ok(calls.some(url=>url.includes('/'+commit+'/frontend/app.ts')))
  assert.ok(await section.getByRole('link',{name:commit.slice(0,12)}).isVisible())
  await page.screenshot({path:'test-artifacts/instant-desktop-public.png',fullPage:true})
+ await section.getByRole('button',{name:/Express JavaScript/}).click()
+ await section.getByRole('heading',{name:'expressjs/express',exact:true}).waitFor({timeout:20000})
+ assert.ok(calls.some(url=>url.endsWith('/repos/expressjs/express')))
  const mobile=await context.newPage({viewport:{width:390,height:844}})
  await mobile.setViewportSize({width:390,height:844})
  mobile.on('pageerror',e=>errors.push(e.message))
