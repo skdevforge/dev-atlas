@@ -8,6 +8,8 @@ DevAtlas is a visual code-intelligence workspace for exploring repository archit
 
 ## DevAtlas Instant — try a public repository in seconds
 
+The next release adds a one-click public repository gallery, backend evidence trace, and Tree-sitter-powered dead-code candidates in local MCP. See [quick MCP setup and analysis limitations](docs/QUICK_MCP_SETUP.md).
+
 Open [DevAtlas Instant](https://skdevforge.github.io/dev-atlas/#instant), paste a public GitHub repository URL, and choose **Generate graph**. No DevAtlas account or GitHub token is needed. Start with **Explore example** for a bundled seven-file sample computed locally without any GitHub requests.
 
 - Drill from modules into files and inspect verified import relationships with frontend/backend evidence.
@@ -141,6 +143,8 @@ npm run mcp:start -- "D:\\Projects\\my-app"
 The MCP process indexes the configured repository when it starts. After editing code, call `refresh_repository_index` to update the in-memory index.
 
 ### Connect an MCP client
+
+For the upcoming 0.3.8 CLI, run `devatlas setup all` in your repository after installing the new CLI. This writes project-scoped configuration for Cursor, VS Code, Claude Code and Gemini CLI without removing unrelated servers. See [quick setup](docs/QUICK_MCP_SETUP.md).
 
 Add a server entry to your MCP client's configuration. The exact configuration-file location depends on the client.
 
@@ -276,7 +280,7 @@ Run the local manual advisory before a push and open the JSON in **Pre-push Risk
 
 ## Unified DevAtlas MCP intelligence (M31)
 
-The local MCP server now registers **27 tools**, including every named M31 roadmap tool: frontend-to-database tracing, data-flow explanation, API/backend mapping, SQL impact, Edge Function context, commit diff summaries, cross-layer impact, architecture snapshot comparisons, Git timeline and pre-push advisory. The eight new tools have versioned evidence envelopes. See [complete tool reference](docs/MCP_AGENT_INTEGRATION.md) and [M31 contract](docs/architecture/M31-INTELLIGENCE-CONTRACT.md).
+The local MCP server now registers **28 tools**, including every named M31 roadmap tool: frontend-to-database tracing, data-flow explanation, API/backend mapping, SQL impact, Edge Function context, commit diff summaries, cross-layer impact, architecture snapshot comparisons, Git timeline and pre-push advisory. The eight new tools have versioned evidence envelopes. See [complete tool reference](docs/MCP_AGENT_INTEGRATION.md) and [M31 contract](docs/architecture/M31-INTELLIGENCE-CONTRACT.md).
 
 Local core queries require no account. Commit tools require explicit `DEVATLAS_GIT_HISTORY=1` and local immutable commit hashes. Results are bounded and static; dynamic runtime dispatch, broader framework support, live GitHub discovery/import through MCP and multi-client manual validation remain incomplete.
 
