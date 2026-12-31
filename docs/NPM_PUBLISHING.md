@@ -1,5 +1,5 @@
 # Public npm registry publishing
-The public [@skdevforge/devatlas-cli](https://www.npmjs.com/package/@skdevforge/devatlas-cli) package is live. The registry latest-version response confirmed v0.3.7 on 2026-12-25 following [successful staging](https://github.com/skdevforge/dev-atlas/actions/runs/51787379477) and owner approval. The versioned GitHub Pages archive remains an alternative. Future release steps follow.
+The public [@skdevforge/devatlas-cli](https://www.npmjs.com/package/@skdevforge/devatlas-cli) package is live. The registry latest-version response confirmed v0.3.7 on 2026-12-25 following [successful staging](https://github.com/skdevforge/dev-atlas/actions/runs/51787379477) and owner approval. The versioned GitHub Pages archive remains an alternative. As of 2026-12-31, the public npm version remains v0.3.7. The tested v0.3.8 CLI preview is separately available on Pages. Future release steps follow.
 
 ## First package
 1. The account owner creates a free npm account, enables 2FA, and confirms that they control the `skdevforge` scope. The planned package is `@skdevforge/devatlas-cli`. If that scope is unavailable, change the package name before staging and update these instructions.
@@ -14,4 +14,4 @@ The public [@skdevforge/devatlas-cli](https://www.npmjs.com/package/@skdevforge/
 
 The workflow does not automatically publish on pushes; staging does not make the package contents public before owner approval. After first publication, consider configuring an npm trusted publisher for this repository and workflow instead of using a token. See the official [staged publishing](https://docs.npmjs.com/staged-publishing/) and [trusted publishing](https://docs.npmjs.com/trusted-publishers/) guides.
 
-The web/CLI v0.3.7 and Windows v0.3.7 installer are separate distributions. The Pages mirror uses the exact published npm package. No Windows release is created by this workflow.
+The web/CLI v0.3.8 preview and Windows v0.3.8 installer are separate distributions. Pages mirrors the exact published npm package when available, or serves a separately named verified preview before owner approval. No Windows release is created by this workflow. After approving v0.3.8, verify it directly from npm, then rerun Pages and MCP Registry. See [current implementation](IMPLEMENTATION.md).
