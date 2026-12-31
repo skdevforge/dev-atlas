@@ -1,6 +1,6 @@
 # DevAtlas — Experimental Lab
 
-> **Unmerged lab branch · v0.3.9-lab.1.** This is separate from the released v0.3.8. See [lab scope, test commands and publication/signing gates](docs/EXPERIMENTAL_LAB.md). Do not treat lab builds as official packages.
+> **Unmerged lab branch · v0.3.9-lab.2.** This is separate from the released v0.3.8. See [lab scope, test commands and publication/signing gates](docs/EXPERIMENTAL_LAB.md). Do not treat lab builds as official packages.
 
 
 **Understand your codebase before you change it.**
@@ -15,7 +15,7 @@ DevAtlas turns complex repositories into interactive visual maps. Explore depend
 
 ## What you can do today
 
-- **Explore code visually:** module, file and function views; dependency evidence and potential change impact across seven language adapters.
+- **Explore code visually:** module, file and function views; dependency evidence and potential change impact across 16 language families in browser and MCP.
 - **Trace the stack:** follow supported API calls, handlers, services, Edge Functions and SQL relationships.
 - **Review dead code:** Tree-sitter-powered JS/JSX/TS/TSX candidates via a read-only MCP tool.
 - **Connect an AI coding agent:** 28 local MCP tools with project-scoped setup for Cursor, VS Code, Claude Code and Codex.

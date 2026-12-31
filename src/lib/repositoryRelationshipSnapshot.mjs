@@ -1,3 +1,4 @@
+import {SOURCE_LANGUAGES} from './languages/adapters.mjs'
 // Persist only verified import metadata and unresolved references, tied to the
 // exact index generation. Never silently rebuild a multilingual graph from the
 // Dart/Python-only incremental import cache.
@@ -11,7 +12,7 @@ function validGraph(graph,index){
  const paths=new Set(index.files.filter(f=>f.kind==='source').map(f=>f.path))
  const summary=graph.summary
  if(!['filesAnalysed','verifiedEdges','unresolvedImports','pythonEdges','dartEdges'].every(k=>Number.isInteger(summary[k])&&summary[k]>=0)||summary.verifiedEdges!==graph.edges.length||summary.unresolvedImports!==graph.unresolved.length)return false
- return graph.edges.every(e=>e&&text(e.id)&&paths.has(e.from)&&paths.has(e.to)&&validLine(e.line)&&e.status==='verified'&&e.evidence?.path===e.from&&e.evidence?.line===e.line&&['dart','python','javascript','typescript','java','go','rust'].includes(e.language)&&text(e.statement)&&text(e.specifier)&&text(e.kind))&&graph.unresolved.every(e=>e&&paths.has(e.from)&&validLine(e.line)&&text(e.specifier)&&text(e.statement)&&text(e.kind)&&text(e.reason))
+ return graph.edges.every(e=>e&&text(e.id)&&paths.has(e.from)&&paths.has(e.to)&&validLine(e.line)&&e.status==='verified'&&e.evidence?.path===e.from&&e.evidence?.line===e.line&&SOURCE_LANGUAGES.includes(e.language)&&text(e.statement)&&text(e.specifier)&&text(e.kind))&&graph.unresolved.every(e=>e&&paths.has(e.from)&&validLine(e.line)&&text(e.specifier)&&text(e.statement)&&text(e.kind)&&text(e.reason))
 }
 export function saveRelationshipSnapshot(index,graph,storage=storageDefault()){
  if(!storage||!index||!validGraph(graph,index))return false

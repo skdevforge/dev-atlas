@@ -1,11 +1,7 @@
+import {languageForPath,SOURCE_LANGUAGES} from './languages/adapters.mjs'
 export const REPOSITORY_INDEX_KEY = 'dev-atlas.repository-index.v1'
 export const MAX_INDEXED_FILES = 5000
 
-const SOURCE_EXTENSIONS = new Map([
-  ['.dart', 'dart'], ['.py', 'python'],
-  ['.js', 'javascript'], ['.jsx', 'javascript'], ['.mjs', 'javascript'], ['.cjs', 'javascript'],
-  ['.ts', 'typescript'], ['.tsx', 'typescript'], ['.java', 'java'], ['.go', 'go'], ['.rs', 'rust'],
-])
 const MANIFEST_NAMES = new Set([
   'pubspec.yaml',
   'requirements.txt',
@@ -51,13 +47,13 @@ function isValidIndex(value) {
     value.schemaVersion === 1 &&
     typeof value.repositoryName === 'string' && value.repositoryName.trim().length > 0 &&
     typeof value.indexedAt === 'string' && Number.isFinite(Date.parse(value.indexedAt)) &&
-    ['flutter', 'dart', 'python', 'javascript', 'typescript', 'java', 'go', 'rust', 'mixed', 'unknown'].includes(value.projectType) &&
+    ['flutter',...SOURCE_LANGUAGES,'mixed','unknown'].includes(value.projectType) &&
     Array.isArray(value.files) &&
     value.files.length <= MAX_INDEXED_FILES &&
     value.files.every((file) =>
       file && typeof file.path === 'string' && file.path.length > 0 &&
       typeof file.name === 'string' && typeof file.extension === 'string' &&
-      (['dart', 'python', 'javascript', 'typescript', 'java', 'go', 'rust', 'config'].includes(file.language)) &&
+      ([...SOURCE_LANGUAGES,'config'].includes(file.language)) &&
       (file.kind === 'source' || file.kind === 'manifest') &&
       Number.isFinite(file.size) && file.size >= 0
     ) &&
@@ -91,7 +87,7 @@ export function buildRepositoryIndex(inputFiles, indexedAt = new Date().toISOStr
     const name = parts.at(-1)
     const extension = extensionOf(name)
     const isManifest = MANIFEST_NAMES.has(name.toLowerCase())
-    const sourceLanguage = isManifest ? null : SOURCE_EXTENSIONS.get(extension)
+    const sourceLanguage = isManifest ? null : languageForPath(name)
 
     if (!sourceLanguage && !isManifest) {
       ignoredCount += 1

@@ -1,3 +1,4 @@
+import {SOURCE_LANGUAGES} from './languages/adapters.mjs'
 export const REPOSITORY_SYMBOLS_KEY = 'dev-atlas.repository-symbols.v1'
 export const MAX_SYMBOL_SOURCE_FILE_BYTES = 2 * 1024 * 1024
 export const MAX_SYMBOL_SOURCE_TOTAL_BYTES = 100 * 1024 * 1024
@@ -137,7 +138,7 @@ function isValidSymbolIndex(value) {
     value.symbols.every((item) =>
       item && typeof item.id === 'string' && typeof item.name === 'string' &&
       typeof item.path === 'string' && Number.isInteger(item.line) && item.line > 0 &&
-      ['dart', 'python', 'javascript', 'typescript', 'java', 'go', 'rust'].includes(item.language) &&
+      SOURCE_LANGUAGES.includes(item.language) &&
       ['class', 'enum', 'mixin', 'typedef', 'extension', 'accessor', 'function', 'method', 'type', 'struct', 'trait', 'record'].includes(item.kind) &&
       typeof item.signature === 'string'
     ) &&

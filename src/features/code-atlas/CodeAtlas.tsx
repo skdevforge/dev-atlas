@@ -1,3 +1,5 @@
+import {parseBrowserSyntax} from '../../lib/languages/browserSyntax.mjs'
+import {ProviderImage, AtlasImage} from '../../components/IntegrationImages'
 import {useGraphGate} from '../account/GraphAccountGate'
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -27,8 +29,8 @@ import {
 import type { DependencyGraph, DependencyImportFile } from '../../lib/dependencyGraph.mjs'
 import {saveRelationshipSnapshot,loadRelationshipSnapshot,clearRelationshipSnapshot} from '../../lib/repositoryRelationshipSnapshot.mjs'
 import { importPublicGitHubRepository } from '../../lib/githubRepository.mjs'
-import { extractAdditionalSymbols, buildAdditionalDependencyGraph } from '../../lib/languages/adapters.mjs'
-import type { AdapterSourceFile } from '../../lib/languages/adapters.mjs'
+import { extractAdditionalSymbols, buildAdditionalDependencyGraph, LANGUAGE_NAMES } from '../../lib/languages/adapters.mjs'
+import type { AdapterSourceFile, AdapterImport } from '../../lib/languages/adapters.mjs'
 import { parseExternalDependencies, loadExternalDependencies, saveExternalDependencies, clearExternalDependencies } from '../../lib/externalDependencies.mjs'
 import type { ExternalDependency } from '../../lib/externalDependencies.mjs'
 import { buildHierarchicalGraph } from '../../lib/hierarchicalGraph.mjs'
@@ -206,7 +208,7 @@ export function CodeAtlas() {
     setForceFullRescan(false)
 
     if (index.files.length === 0) {
-      setImportMessage('No supported source files or dependency manifests were found. Supported languages: Dart, Python, JavaScript, TypeScript, Java, Go, and Rust.')
+      setImportMessage('No supported source files or dependency manifests were found. Supported languages: '+Object.values(LANGUAGE_NAMES).join(', ')+'.')
       return
     }
 
@@ -247,8 +249,9 @@ export function CodeAtlas() {
       }> = []
       let totalBytes = 0
       let skippedSourceFiles = 0
+      let astParsed=0, astFallback=0
 
-      for (const descriptor of descriptorsToScan.values()) {
+      for (const descriptor of [...descriptorsToScan.values()].sort((a,b)=>a.language.localeCompare(b.language))) {
         const file = selectedByPath.get(descriptor.path)
         if (!file) { skippedSourceFiles += 1; continue }
         if (file.size > MAX_SYMBOL_SOURCE_FILE_BYTES || totalBytes + file.size > MAX_SYMBOL_SOURCE_TOTAL_BYTES) {
@@ -260,6 +263,8 @@ export function CodeAtlas() {
           totalBytes += file.size
           const sourceFile = { path: descriptor.path, language: descriptor.language as 'dart' | 'python', content }
           const result = buildSymbolIndex([sourceFile])
+          const parsed=await parseBrowserSyntax(sourceFile,10000)
+          if(parsed?.ok){result.symbols=parsed.symbols;astParsed++}else astFallback++
           const dependencyImports = extractDependencyImports(sourceFile)
           scannedFiles.push({ ...descriptor, language: descriptor.language as 'dart' | 'python', symbols: result.symbols, imports: dependencyImports?.imports ?? [] })
         } catch {
@@ -292,11 +297,15 @@ export function CodeAtlas() {
           additionalSourceFiles.push({ path: descriptor.path, language: descriptor.language as AdapterSourceFile['language'], content })
         } catch { skippedSourceFiles += 1 }
       }
-      const additionalSymbols: ReturnType<typeof extractAdditionalSymbols> = []
-      for (const file of additionalSourceFiles) {
+      const additionalSymbols: SymbolIndex['symbols'] = []
+      const parsedImports=new Map<string,AdapterImport[]>()
+      for (const file of [...additionalSourceFiles].sort((a,b)=>a.language.localeCompare(b.language)||Number(a.path.endsWith('.tsx'))-Number(b.path.endsWith('.tsx')))) {
         const remaining: number = 10000 - baseSymbolResult.symbols.length - additionalSymbols.length
-        if (remaining <= 0) break
-        additionalSymbols.push(...extractAdditionalSymbols(file, remaining))
+        const parsed=await parseBrowserSyntax(file,10000)
+        if(parsed?.ok){astParsed++;if(['javascript','typescript'].includes(file.language))parsedImports.set(file.path,parsed.imports)}
+        else astFallback++
+        if(['c','cpp','php','ruby','bash'].includes(file.language))parsedImports.set(file.path,parsed?.ok?parsed.imports:[])
+        if(remaining>0)additionalSymbols.push(...(parsed?.ok?parsed.symbols.slice(0,remaining):extractAdditionalSymbols(file,remaining)))
       }
       const symbolResult = {
         ...baseSymbolResult,
@@ -321,7 +330,7 @@ export function CodeAtlas() {
         const directory = item.path.includes('/') ? item.path.slice(0, item.path.lastIndexOf('/')) : ''
         return [{ module, directory }]
       })
-      const additionalGraph = buildAdditionalDependencyGraph(additionalSourceFiles, goModules)
+      const additionalGraph = buildAdditionalDependencyGraph(additionalSourceFiles, goModules,parsedImports)
       const combinedDependencyResult = {
         ...dependencyResult,
         edges: dependencyResult.edges.concat(additionalGraph.edges),
@@ -356,7 +365,7 @@ export function CodeAtlas() {
       setSelectedDependencyId(combinedDependencyResult.edges[0]?.id ?? null)
       const scanLabel = forceRescan ? 'Full rescan' : 'Incremental scan'
       setImportMessage(
-        `${scanLabel}: ${plan.newFiles.length} new, ${plan.changedFiles.length} changed, ${plan.unchangedFiles.length} unchanged, and ${plan.deletedFiles.length} deleted source files; dependency cache ${dependencyPlan.newFiles.length} new, ${dependencyPlan.changedFiles.length} changed, ${dependencyPlan.unchangedFiles.length} unchanged, ${dependencyPlan.deletedFiles.length} deleted. Analysed ${symbolResult.summary.scannedFiles} files (${(symbolResult.summary.scannedBytes / 1024).toFixed(1)} KB); ${symbolResult.summary.totalSymbols} symbols and ${combinedDependencyResult.summary.verifiedEdges} verified dependency edges are now indexed. ${skippedSourceFiles ? `${skippedSourceFiles} files were skipped by the safety/read limits. ` : ''}${!graphSaved ? 'Browser storage could not save a complete analysis. Rescan after reload.' : ''} Source contents remain local and are not stored.`,
+        `${scanLabel}: ${plan.newFiles.length} new, ${plan.changedFiles.length} changed, ${plan.unchangedFiles.length} unchanged, and ${plan.deletedFiles.length} deleted Dart/Python source files; dependency cache ${dependencyPlan.newFiles.length} new, ${dependencyPlan.changedFiles.length} changed, ${dependencyPlan.unchangedFiles.length} unchanged, ${dependencyPlan.deletedFiles.length} deleted. Tree-sitter: ${astParsed} freshly parsed, ${astFallback} unavailable or incomplete (legacy fallback where supported). Analysed ${symbolResult.summary.scannedFiles} files (${(symbolResult.summary.scannedBytes / 1024).toFixed(1)} KB); ${symbolResult.summary.totalSymbols} symbols and ${combinedDependencyResult.summary.verifiedEdges} verified dependency edges are now indexed. ${skippedSourceFiles ? `${skippedSourceFiles} files were skipped by the safety/read limits. ` : ''}${!graphSaved ? 'Browser storage could not save a complete analysis. Rescan after reload.' : ''} Source contents remain local and are not stored.`,
       )
     } catch(error) {
       if(mounted.current)setImportMessage('Scan failed. Previous analysis was retained. '+(error instanceof Error?error.message:'Try selecting readable source files.'))
@@ -407,15 +416,15 @@ export function CodeAtlas() {
       <div className="code-atlas-heading">
         <div>
           <div className="code-atlas-kicker">SOURCE ANALYSIS</div>
-          <h2>Explore how software fits together.</h2>
-          <p>Import a Dart, Python, JavaScript, TypeScript, Java, Go, or Rust project to build a local file, symbol, and evidence-backed dependency index.</p>
+          <h2 className="atlas-title-with-icon"><AtlasImage kind="code"/>Explore how software fits together.</h2>
+          <p>Local Tree-sitter symbols, file relationships and source-backed dependency evidence.</p>
         </div>
         <span className="demo-indicator"><i /> {repository ? 'INDEXED REPOSITORY' : 'CANVAS DEMO'}</span>
       </div>
 
       <section className="repository-import" aria-labelledby="repository-import-title">
         <details className="github-import-panel github-import-details">
-          <summary>Import public GitHub repository</summary>
+          <summary><ProviderImage provider="github"/>Import public GitHub repository</summary>
           <div><p>Import a public repository directly by URL. Source files are fetched into this browser for local analysis; no GitHub token is requested.</p></div>
           <div className="github-import-fields">
             <input value={githubUrl} onChange={(event) => setGithubUrl(event.target.value)} placeholder="https://github.com/owner/repository" aria-label="GitHub repository URL" />
@@ -427,7 +436,7 @@ export function CodeAtlas() {
         <div className="repository-import-heading">
           <div>
             <h3 id="repository-import-title">Repository import</h3>
-            <p>Choose a project folder on desktop, or select multiple supported source files. Supports Dart, Python, JavaScript, TypeScript, Java, Go, and Rust. Source contents are analysed locally and are not uploaded or saved.</p>
+            <p>Choose a project folder or select files. Source contents are analysed locally, not uploaded or saved.</p>
           </div>
           <div className="repository-import-actions">
             <button type="button" disabled={busy} onClick={() => gate('Code Atlas', () => { setForceFullRescan(false); openFilePicker('folder') })}>Choose folder</button>
@@ -435,6 +444,7 @@ export function CodeAtlas() {
             {repository&&<button type="button" disabled={busy} onClick={() => gate('Code Atlas', () => { setForceFullRescan(true); openFilePicker('folder') })}>Full rescan</button>}
           </div>
         </div>
+        <div className="atlas-language-list" aria-label="Supported languages">{Object.entries(LANGUAGE_NAMES).map(([key,name])=><span key={key} title={name}>{name}</span>)}</div>
         <input ref={fileInputRef} className="repository-file-input" type="file" multiple onChange={handleRepositorySelection} aria-label="Choose repository files" />
         {importMessage && <p className="repository-import-message" role="status">{importMessage}</p>}
         {repository && (
@@ -635,7 +645,7 @@ export function CodeAtlas() {
       ) : (
         <aside className="atlas-inspector"><div className="atlas-inspector-top"><div><span>INSPECTOR / SAMPLE CANVAS</span><h3>{selected.title}</h3></div></div><p>{selected.description}</p></aside>
       )}
-      <p className="atlas-footnote">{repository ? "The canvas starts with repository modules, opens files only inside a selected module, and exposes connected modules when a selected file crosses module boundaries. Browser analysis supports Dart, Python, JavaScript, TypeScript, Java, Go, and Rust through shared modular language adapters. Verified import evidence remains separate from manifest-declared external packages. GitHub import supports public repositories; manifest parsing and source resolution are first-pass heuristics." : "Imported file and symbol indexes are real local analysis results. The canvas shows sample modules until a repository is imported."} Source text stays local and is not uploaded or persisted.</p>
+      <p className="atlas-footnote">{repository ? "The canvas starts with repository modules, opens files only inside a selected module, and exposes connected modules when a selected file crosses module boundaries. Browser analysis uses Tree-sitter declaration indexing with fallback for the original adapters; new-language import support is limited to explicit local paths. Verified import evidence remains separate from manifest-declared external packages. GitHub import supports public repositories; manifest parsing and source resolution are first-pass heuristics." : "Imported file and symbol indexes are real local analysis results. The canvas shows sample modules until a repository is imported."} Source text stays local and is not uploaded or persisted.</p>
     </section>
   )
 }

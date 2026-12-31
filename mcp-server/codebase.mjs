@@ -118,13 +118,13 @@ export async function createCodebaseService(repositoryPath) {
       }
     }
 
-    const repositoryIndex = buildRepositoryIndex(descriptors.filter((file) => ['dart','python','javascript','typescript','java','go','rust','config'].includes(file.language)).map((file) => ({ name: file.name, relativePath: file.path, size: file.size })))
+    const repositoryIndex = buildRepositoryIndex(descriptors.filter((file) => file.language==='config'||Boolean(languageForPath(file.path))).map((file) => ({ name: file.name, relativePath: file.path, size: file.size })))
     repositoryIndex.files = descriptors.map((file) => ({ path:file.path, name:file.name, extension:path.extname(file.name).toLowerCase(), language:file.language, kind:file.kind, size:file.size })).sort((a,b)=>a.path.localeCompare(b.path))
     repositoryIndex.repositoryName = path.basename(root)
     const maxSymbols = 50000
     const syntax = new Map(), nextCache=new Map()
     let reusedSyntaxFiles=0
-    for (const file of sourceFiles) {
+    for (const file of [...sourceFiles].sort((a,b)=>(syntaxGrammar(a)??'').localeCompare(syntaxGrammar(b)??''))) {
       const grammar=syntaxGrammar(file)
       if(!grammar)continue
       const hash=createHash('sha256').update(file.content).digest('hex')
@@ -152,7 +152,7 @@ export async function createCodebaseService(repositoryPath) {
     const symbols={symbols:combinedSymbols,summary:{totalSymbols:combinedSymbols.length,truncated:symbolsTruncated}}
     const packageName = packageNameFromManifests(manifests)
     const baseDependencies = buildDependencyGraph(sourceFiles.filter((file) => ['dart','python'].includes(file.language)), { packageName })
-    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests), new Map([...syntax].filter(([,v])=>v.ok&&isJsGrammar(v.grammar)).map(([p,v])=>[p,v.imports])))
+    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests), new Map([...syntax].filter(([,v])=>isJsGrammar(v.grammar)&&v.ok||['c','cpp','php','ruby','bash'].includes(v.grammar)).map(([p,v])=>[p,v.ok?v.imports:[]])))
     const dependencies = { ...baseDependencies, edges: baseDependencies.edges.concat(additionalDependencies.edges), unresolved: baseDependencies.unresolved.concat(additionalDependencies.unresolved) }
     const hierarchy = buildHierarchicalGraph(repositoryIndex.files, dependencies.edges)
     const functionCallGraph = buildFunctionCallGraph(sourceFiles.filter(file=>file.language!=='sql'), symbols.symbols)

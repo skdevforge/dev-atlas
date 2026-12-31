@@ -2,9 +2,14 @@ const EXTENSIONS = new Map([
   ['.dart', 'dart'], ['.py', 'python'], ['.js', 'javascript'], ['.jsx', 'javascript'],
   ['.mjs', 'javascript'], ['.cjs', 'javascript'], ['.ts', 'typescript'], ['.tsx', 'typescript'],
   ['.java', 'java'], ['.go', 'go'], ['.rs', 'rust'],
+  ['.c','c'], ['.h','c'], ['.cpp','cpp'], ['.cc','cpp'], ['.cxx','cpp'], ['.hpp','cpp'], ['.hh','cpp'], ['.hxx','cpp'],
+  ['.cs','csharp'], ['.kt','kotlin'], ['.kts','kotlin'], ['.swift','swift'], ['.php','php'], ['.rb','ruby'], ['.lua','lua'], ['.sh','bash'], ['.bash','bash'],
 ])
 const IDENT = '[A-Za-z_$][\\w$]*'
-const ADDITIONAL_LANGUAGES = new Set(['javascript', 'typescript', 'java', 'go', 'rust'])
+export const SOURCE_LANGUAGES = Object.freeze([...new Set(EXTENSIONS.values())])
+export const SOURCE_EXTENSIONS = Object.freeze([...EXTENSIONS.keys()])
+export const LANGUAGE_NAMES = Object.freeze({dart:'Dart',python:'Python',javascript:'JavaScript',typescript:'TypeScript',java:'Java',go:'Go',rust:'Rust',c:'C',cpp:'C++',csharp:'C#',kotlin:'Kotlin',swift:'Swift',php:'PHP',ruby:'Ruby',lua:'Lua',bash:'Bash'})
+const ADDITIONAL_LANGUAGES = new Set(SOURCE_LANGUAGES.filter(l=>!['dart','python'].includes(l)))
 
 export function languageForPath(filePath) {
   return EXTENSIONS.get(filePath.slice(filePath.lastIndexOf('.')).toLowerCase()) ?? null
@@ -32,6 +37,7 @@ function symbol(out, file, kind, name, line, signature, limit) {
 export function extractAdditionalSymbols(file, limit = 50000) {
   if (!ADDITIONAL_LANGUAGES.has(file.language) || limit <= 0) return []
   const out = [], source = file.content, lineAt = createLineLookup(source)
+  if (!['javascript','typescript','java','go','rust'].includes(file.language)) return out
   const patterns = file.language === 'java'
     ? [['class', new RegExp('\\b(class|interface|enum|record)\\s+(' + IDENT + ')', 'g')], ['method', new RegExp('(?:public|private|protected|static|final|abstract|synchronized|\\w|<|>|\\[|\\])[^;{}\\n]*?\\b(' + IDENT + ')\\s*\\([^;{}]*\\)\\s*(?:throws [^{]+)?\\{', 'g')]]
     : file.language === 'go'
@@ -108,7 +114,19 @@ export function extractAdditionalImports(file) {
   }
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i]
-    if (file.language === 'java') {
+    if (['c','cpp'].includes(file.language)) {
+      const match=line.match(/^\s*#\s*include\s*"([^"\r\n]+)"\s*(?:(?:\/\/).*)?$/)
+      if(match)add(match[1],i+1,line,'include')
+    } else if(file.language==='ruby') {
+      const match=line.match(/^\s*require_relative\s*(?:\(\s*)?['"]([^'"\\]+)['"]\s*\)?\s*(?:#.*)?$/)
+      if(match)add(match[1],i+1,line,'require-relative')
+    } else if(file.language==='php') {
+      const match=line.match(/^\s*(?:require|require_once|include|include_once)\s*(?:\(\s*)?['"]((?:\.\.?\/)[^'"\\]+)['"]\s*\)?\s*;/)
+      if(match)add(match[1],i+1,line,'include')
+    } else if(file.language==='bash') {
+      const match=line.match(/^\s*(?:source|\.)\s+((?:\.\.?\/)[A-Za-z0-9_./-]+)\s*(?:#.*)?$/)
+      if(match)add(match[1],i+1,line,'source')
+    } else if (file.language === 'java') {
       const match = line.match(/^\s*import\s+(static\s+)?([\w.]+(?:\.\*)?)\s*;/)
       if (match && !match[2].endsWith('.*')) {
         const specifier = match[1] ? match[2].split('.').slice(0, -1).join('.') : match[2]
@@ -154,6 +172,11 @@ function candidates(file, item, goModules, javaRoots) {
     const base = normalizeRelativePath(dir + item.specifier)
     if (!base) return []
     return [base, ...['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.d.ts'].map(x => base + x), ...['index.ts', 'index.tsx', 'index.js', 'index.jsx'].map(x => base + '/' + x)]
+  }
+  if (['c','cpp','ruby','php','bash'].includes(file.language)) {
+    if(item.specifier.startsWith('/')||/^[A-Za-z]:/.test(item.specifier))return []
+    const base=normalizeRelativePath(dir+item.specifier)
+    return !base?[]:file.language==='ruby'?[base,base+'.rb']:[base]
   }
   if (file.language === 'java') {
     const relative = item.specifier.replace(/\./g, '/') + '.java'

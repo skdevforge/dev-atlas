@@ -50,10 +50,12 @@ function npmReview(data,limit){
  if(data.sourceFiles.some(f=>!['javascript','typescript','sql'].includes(f.language)))reasons.push('Mixed-language source may access packages outside this analyzer.')
  let pkg
  try{pkg=JSON.parse(manifests[0]?.content??'{}')}catch{reasons.push('Invalid package manifest.')}
+ const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)
+ if(!record(pkg)||['dependencies','devDependencies','optionalDependencies','peerDependencies','scripts'].some(k=>Object.hasOwn(pkg,k)&&!record(pkg[k])))reasons.push('Invalid package manifest shape.')
  if(pkg?.workspaces)reasons.push('Workspace dependency ownership is not evaluated.')
  if(reasons.length)return {status:'unavailable',reasons,declared:0,observed:0,totalCandidates:0,candidates:[],truncated:false}
  const declared=Object.keys(pkg.dependencies??{}).filter(n=>/^(?:@[a-zA-Z0-9_.-]+\/)?[a-zA-Z0-9_.-]+$/.test(n)).sort()
- const protectedNames=new Set([...Object.keys(pkg.optionalDependencies??{}),...Object.keys(pkg.peerDependencies??{}),...(Array.isArray(pkg.bundledDependencies)?pkg.bundledDependencies:[]),...(Array.isArray(pkg.bundleDependencies)?pkg.bundleDependencies:[])])
+ const protectedNames=new Set([...Object.keys(pkg.optionalDependencies??{}),...Object.keys(pkg.peerDependencies??{}),...Object.keys(pkg.devDependencies??{}),...(Array.isArray(pkg.bundledDependencies)?pkg.bundledDependencies:[]),...(Array.isArray(pkg.bundleDependencies)?pkg.bundleDependencies:[])])
  const used=new Set()
  for(const s of parsed)for(const item of s.imports){const name=packageName(item.specifier);if(name)used.add(name)}
  // Script mentions only protect candidates; a bin alias or generated config can still hide real use.

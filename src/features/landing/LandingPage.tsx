@@ -43,7 +43,7 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
               <a className="landing-primary" href="#examples">Explore example repos ↘</a><a className="landing-outline" href={desktopRelease.installer}>↓ Windows</a>
               <button type="button" className="landing-outline" onClick={onOpenWorkspace}>Try in browser <span aria-hidden="true">↗</span></button>
             </div>
-            <p className="landing-caption">Experimental v0.3.9-lab.1 · public Windows v{desktopRelease.version} · No account required</p>
+            <p className="landing-caption">Experimental v0.3.9-lab.2 · public Windows v{desktopRelease.version} · No account required</p>
             <a className="landing-link" href="#install">Prefer the terminal? npm / npx installation ↓</a>
           </div>
           <figure className="landing-demo">
