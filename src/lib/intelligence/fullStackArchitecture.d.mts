@@ -6,4 +6,4 @@ export type FullStackNode = {id:string;type:string;label:string;evidence:Evidenc
 export type FullStackEdge = {id:string;type:string;from:string;to:string;status:Evidence['status'];detail:string;evidence:Evidence}
 export type FullStackUnresolved = {kind:string;path:string;line:number;target:string;reason:string}
 export type FullStackResult = {schemaVersion:number;kind:string;generatedAt:string;nodes:FullStackNode[];edges:FullStackEdge[];unresolved:FullStackUnresolved[];summary:{sourceFiles:number;skippedFiles:number;nodes:number;edges:number;unresolved:number;routes:number;databaseObjects:number;truncated:boolean};limitations:string[]}
-export function analyzeFullStackArchitecture(inputFiles:FullStackFile[]):FullStackResult
+export function analyzeFullStackArchitecture(inputFiles:FullStackFile[],options?:{pythonRoutes?:Array<import('../languages/browserSyntax.mjs').PythonRoute & {path:string}>;pythonCoverage?:{parsedFiles:number;skippedFiles:number;truncated:boolean}|null}):FullStackResult

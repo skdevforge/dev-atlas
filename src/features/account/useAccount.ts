@@ -14,7 +14,8 @@ export function useAccount() {
     let active = true
     const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
       if (!active) return
-      setUser(session?.user ?? null)
+      if (session?.user) setUser(session.user)
+      else if (event === 'SIGNED_OUT' || event === 'INITIAL_SESSION') setUser(null)
       setLoading(false)
       if (event === 'PASSWORD_RECOVERY') setRecovery(true)
       if (event === 'SIGNED_OUT') setRecovery(false)

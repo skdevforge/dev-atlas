@@ -1,3 +1,4 @@
+import {ProviderImage} from '../../components/IntegrationImages'
 import {useGraphGate} from '../account/GraphAccountGate'
 import {useEffect,useRef,useState} from 'react'
 import {BackendMetadataGraph} from '../connections/BackendMetadataGraph'
@@ -45,12 +46,12 @@ export function BackendAccess({fixedProvider}:{fixedProvider?:'supabase'|'fireba
    const options={provider,projectRef:projectRef.trim(),token,consent:true}
    const controller=new AbortController();request.current=controller
    const metadata=bridge?await bridge.backendRead(options):isOAuth?await readOAuthBackendGraph({...options,signal:controller.signal}):await readWebBackendMetadata({...options,signal:controller.signal})
-   if(current===generation.current){setResult(metadata);oauthToken.current=null;setProjects(null);setMessage('Read-only provider metadata received. Token discarded.')}
+   if(current===generation.current){setResult(metadata);if(!isOAuth){oauthToken.current=null;setProjects(null)}setMessage(isOAuth?'Read-only metadata received. Authorization can be reused until the provider expires or revokes it.':'Read-only provider metadata received. Manual token discarded.')}
   }catch{if(current===generation.current)setMessage('Connection failed. Check project ID, token scope, expiry and network. On web, the provider must allow cross-origin requests (CORS); desktop is the fallback.')}
   finally{if(current===generation.current){setBusy(false);setConsent(false);request.current=null}}
  }
  return <section className="full-stack-atlas" aria-label="Backend access">
-  <div className="full-stack-toolbar"><div><h2>Authorize {provider==='supabase'?'Supabase':'Firebase'}</h2><p>Read-only project metadata · no DevAtlas account required.</p></div>{(result||busy||projects)&&<button className="secondary-button" onClick={clear}>{busy?'Cancel request':result?'Clear graph':'Disconnect'}</button>}</div>
+  <div className="full-stack-toolbar"><div><h2 className="atlas-title-with-icon"><ProviderImage provider={provider}/>Authorize {provider==='supabase'?'Supabase':'Firebase'}</h2><p>Read-only project metadata · no DevAtlas account required.</p></div><div className="full-stack-actions">{result&&projects&&<button className="secondary-button" onClick={()=>{if(Date.now()>=expiry.current){clear();setMessage('Authorization expired. Reconnect to inspect another project.')}else{setResult(null);setConsent(false);setMessage('Choose a project to inspect.')}}}>Inspect another project</button>}{(result||busy||projects)&&<button className="secondary-button" onClick={clear}>{busy?'Cancel request':projects?'Disconnect':result?'Clear graph':'Disconnect'}</button>}</div></div>
   {!result&&<div className="full-stack-pane connection-panel">
     {!fixedProvider&&<label className="full-stack-search">Provider<select disabled={busy||oauthPending} value={provider} onChange={e=>{clear();setProvider(e.target.value as 'supabase'|'firebase')}}><option value="supabase">Supabase</option><option value="firebase">Firebase</option></select></label>}
     {!projects?<><ProviderOAuthButton key={provider} provider={provider} disabled={busy} onPending={setOAuthPending} onGrant={authorize}/><details className="oauth-advanced"><summary>Advanced: connect using an access token</summary><div className="oauth-advanced-fields">
@@ -68,6 +69,6 @@ export function BackendAccess({fixedProvider}:{fixedProvider?:'supabase'|'fireba
     <p>Tokens are not persisted. No database rows, service-role keys or account passwords are requested. Never share any token.</p>
   </div>}
   {message&&<p role="status" className="full-stack-status">{message}</p>}
-  {result&&<><BackendMetadataGraph key={result.observedAt} result={result}/><details className="full-stack-pane"><summary>Observation details &amp; limitations</summary><p>Project {result.projectRef} · observed {new Date(result.observedAt).toLocaleString()}. Token discarded; this is a snapshot, not an active session.</p><ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul></details></>}
+  {result&&<><BackendMetadataGraph key={result.observedAt} result={result}/><details className="full-stack-pane"><summary>Observation details &amp; limitations</summary><p>Project {result.projectRef} · observed {new Date(result.observedAt).toLocaleString()}. This is a read-only snapshot, not a live database view. {projects?'OAuth authorization stays in memory until expiry or disconnect.':'Manual token discarded.'}</p><ul>{result.limitations.map(l=><li key={l}>{l}</li>)}</ul></details></>}
  </section>
 }

@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Released version (for example 0.3.2)
+        description: Released version (for example 0.3.8)
         required: true
         type: string
-        default: '0.3.2'
+        default: '0.3.8'
       require_signature:
         description: Require a valid Authenticode signature and timestamp
         required: true
@@ -27,7 +27,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     env:
-      RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.3.2' }}
+      RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '0.3.8' }}
       REQUIRE_SIGNATURE: ${{ github.event_name == 'workflow_dispatch' && inputs.require_signature || false }}
       GH_TOKEN: ${{ github.token }}
     steps:

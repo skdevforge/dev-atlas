@@ -1,3 +1,4 @@
+import {AtlasImage} from '../../components/IntegrationImages'
 import {useGraphGate} from '../account/GraphAccountGate'
 import { focusedArchitecturePath } from '../../lib/intelligence/focusedArchitecturePath.mjs'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -60,12 +61,12 @@ export function FullStackAtlas({dark=false}:{dark?:boolean}) {
       for(const file of Array.from(list)) {
         if(generation!==run.current)return
         const path=(file.webkitRelativePath||file.name).replace(/\\/g,'/')
-        if(!isFullStackSourcePath(path)||file.size>FULL_STACK_LIMITS.fileBytes||sources.length>=FULL_STACK_LIMITS.files||bytes+file.size>FULL_STACK_LIMITS.totalBytes) {skipped++;continue}
+        if((!isFullStackSourcePath(path)&&!(/\.py$/i.test(path)&&isFullStackSourcePath(path.replace(/\.py$/i,'.js'))))||file.size>FULL_STACK_LIMITS.fileBytes||sources.length>=FULL_STACK_LIMITS.files||bytes+file.size>FULL_STACK_LIMITS.totalBytes) {skipped++;continue}
         try {const content=await file.text();sources.push({path,content});bytes+=file.size}
         catch {skipped++}
       }
       if(generation!==run.current)return
-      if(!sources.length){setBusy(false);setMessage('No supported JavaScript, TypeScript, Dart or SQL files could be read.');return}
+      if(!sources.length){setBusy(false);setMessage('No supported JavaScript, TypeScript, Dart, Python or SQL files could be read.');return}
       setMessage('Analyzing source relationships…')
       const worker=new Worker(new URL('./fullStack.worker.ts',import.meta.url),{type:'module'})
       activeWorker.current=worker
@@ -90,10 +91,10 @@ export function FullStackAtlas({dark=false}:{dark?:boolean}) {
   return (
     <section className={dark?"full-stack-atlas full-stack-dark":"full-stack-atlas"} aria-label="Full-stack architecture">
       <div className="full-stack-toolbar">
-        <div><h2>Full-stack architecture</h2><p>Trace API requests, backend functions and SQL objects without uploading source.</p></div>
+        <div><h2 className="atlas-title-with-icon"><AtlasImage kind="stack"/>Full-stack architecture</h2><p>Trace literal API requests, Flask/FastAPI routes, backend functions and SQL objects locally.</p></div>
         <div className="full-stack-actions">
           <input ref={directoryInput} type="file" multiple hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value='';if(files.length)gate('Full-stack Atlas',()=>void analyze(files))}} />
-          <input ref={filesInput} type="file" multiple accept=".js,.jsx,.mjs,.cjs,.ts,.tsx,.dart,.sql" hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value='';if(files.length)gate('Full-stack Atlas',()=>void analyze(files))}} />
+          <input ref={filesInput} type="file" multiple accept=".js,.jsx,.mjs,.cjs,.ts,.tsx,.dart,.py,.sql" hidden onChange={event=>{const files=Array.from(event.target.files??[]);event.target.value='';if(files.length)gate('Full-stack Atlas',()=>void analyze(files))}} />
           <button type="button" className="primary-button" disabled={busy} onClick={()=>gate('Full-stack Atlas',()=>directoryInput.current?.click())}>Choose repository folder</button>
           <button type="button" className="secondary-button" disabled={busy} onClick={()=>gate('Full-stack Atlas',()=>filesInput.current?.click())}>Choose files</button>
           {(busy||result)&&<button type="button" className="secondary-button" onClick={clear}>{busy?'Cancel':'Clear analysis'}</button>}

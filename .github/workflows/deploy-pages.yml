@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Windows Desktop Release"]
+    branches: [main]
+    types: [completed]
 
 permissions:
   contents: read
@@ -16,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'))
     runs-on: ubuntu-latest
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
@@ -47,10 +52,17 @@ jobs:
             preview=true
           fi
           # Keep a verified existing Windows download until the new installer is released.
-          desktop="$version"
-          if ! gh release view "v$desktop" --repo "$GITHUB_REPOSITORY" --json assets --jq ".assets[].name" 2>/dev/null | grep -Fx "DevAtlas.Setup.$desktop.exe" >/dev/null; then
-            desktop=0.3.7
-          fi
+          desktop=""
+          candidates=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 30 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft == false and .isPrerelease == false) | .tagName' | sed 's/^v//')
+          for candidate in "$version" $candidates; do
+            [[ "$candidate" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+            assets=$(gh release view "v$candidate" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null) || continue
+            if grep -Fx "DevAtlas.Setup.$candidate.exe" <<<"$assets" >/dev/null && grep -Fx "SHA256SUMS.txt" <<<"$assets" >/dev/null; then
+              desktop="$candidate"
+              break
+            fi
+          done
+          test -n "$desktop"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "stable=$stable" >> "$GITHUB_OUTPUT"
           echo "preview=$preview" >> "$GITHUB_OUTPUT"
@@ -109,6 +121,7 @@ jobs:
           name: github-pages-${{ github.run_attempt }}
 
   deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'))
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

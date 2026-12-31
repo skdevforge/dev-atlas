@@ -904,3 +904,34 @@ button{cursor:pointer}
 .landing-examples .repo-overview-node{--repo-fill:#25333d;--repo-text:#e5edf3}.landing-examples .repo-overview-node[data-repo-layer=frontend]{--repo-fill:#1d3443;--repo-accent:#6ab9dc}.landing-examples .repo-overview-node[data-repo-layer=backend]{--repo-fill:#383128;--repo-accent:#d7a95d}.landing-examples .repo-overview-node[data-repo-layer=both]{--repo-fill:#342d47;--repo-accent:#b29bdf}.landing-examples .repo-overview-edges{color:#8ba7ba}
 .landing-examples .provider-graph-node{background:#22313e;color:#e5edf3;border-color:#40515e}.landing-examples .provider-graph-heading p,.landing-examples .repo-overview-help{color:#a9b7c5}
 @media(max-width:600px){.landing-examples{padding:14px}.example-metrics{grid-template-columns:repeat(2,1fr)}.landing-example-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.example-report-head{align-items:flex-start}.example-panel{padding:12px}.example-trace-step button{width:150px}.example-tabs button{font-size:12px}}
+
+/* Lab: consistent, locally bundled provider marks and architecture illustrations. */
+.integration-image{display:inline-block;width:24px;height:24px;object-fit:contain;flex:none;vertical-align:middle;border-radius:5px}
+.provider-image{background:#fff;padding:3px;box-sizing:border-box}
+.provider-mark .provider-image{width:28px;height:28px;background:transparent;padding:2px}
+[data-theme=dark] .provider-mark .provider-image-github{background:#f7fafc}
+.atlas-title-with-icon{display:flex;align-items:center;gap:10px}
+.atlas-title-with-icon .integration-image{width:35px;height:35px}
+.atlas-image-large{width:52px;height:52px;border-radius:12px}
+.provider-inline-group{display:inline-flex;align-items:center;gap:4px;flex:none}
+.graph-source-tabs button,.graph-backend-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.graph-source-tabs .integration-image,.graph-backend-toggle .integration-image{width:19px;height:19px}
+.github-import-details summary .integration-image{margin-right:8px;width:21px;height:21px}
+.nav-icon .integration-image{width:20px;height:20px;border-radius:5px}
+.atlas-language-list{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.atlas-language-list span{font-size:11px;line-height:1.5;padding:4px 8px;border:1px solid #dce5e3;border-radius:6px;color:#3a655b;background:#f3f8f6}
+[data-theme=dark] .atlas-language-list span{background:#203b40;color:#a4dfce;border-color:#35575a}
+.workspace-start-card{transition:none}
+.workspace-start-card:hover{border-color:#4aa48c}
+.provider-card-header .provider-mark{height:48px;width:48px;border-radius:13px}
+.provider-card-header .provider-mark img{width:32px;height:32px}
+@media(max-width:680px){.atlas-image-large{height:42px;width:42px}.graph-source-tabs button{font-size:12px;gap:5px}.atlas-language-list{gap:4px}.atlas-language-list span{font-size:10px;padding:3px 6px}.atlas-title-with-icon .integration-image{width:29px;height:29px}}
+
+/* Keep foreground and surface colors in sync when toggling theme on mobile and desktop. */
+.app-shell .workspace-start-card,.app-shell .topbar .secondary-button,.app-shell .full-stack-toolbar .secondary-button,.app-shell .graph-backend-toggle,.app-shell .projects-section .secondary-button{transition:none}
+.app-shell[data-theme=dark] .workspace-start-card{background:#202d31;border-color:#3d544c;color:#e2edf3}
+.app-shell[data-theme=dark] .workspace-start-card.workspace-start-primary{background:#26392e;border-color:#58774e}
+.app-shell[data-theme=dark] .workspace-start-card p{color:#b4c7d4}
+.app-shell[data-theme=dark] .topbar .secondary-button,.app-shell[data-theme=dark] .full-stack-toolbar .secondary-button,.app-shell[data-theme=dark] .projects-section .secondary-button,.app-shell[data-theme=dark] .graph-backend-toggle.secondary-button{background:#22313e;color:#e2edf3;border-color:#385061}
+@media(min-width:681px){.full-stack-layers{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.full-stack-layers{grid-template-columns:repeat(2,minmax(0,1fr))}}

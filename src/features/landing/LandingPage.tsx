@@ -43,7 +43,7 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
               <a className="landing-primary" href="#examples">Explore example repos ↘</a><a className="landing-outline" href={desktopRelease.installer}>↓ Windows</a>
               <button type="button" className="landing-outline" onClick={onOpenWorkspace}>Try in browser <span aria-hidden="true">↗</span></button>
             </div>
-            <p className="landing-caption">Windows x64 · v{desktopRelease.version} · No account required</p>
+            <p className="landing-caption">DevAtlas v0.3.9 · Windows v{desktopRelease.version} · No account required</p>
             <a className="landing-link" href="#install">Prefer the terminal? npm / npx installation ↓</a>
           </div>
           <figure className="landing-demo">
@@ -55,7 +55,7 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
         <section className="landing-features" aria-label="Three key features">
           <article><span className="landing-feature-icon feature-blue" aria-hidden="true">◇</span><h2>Visual code architecture</h2><p>Explore modules, files, verified imports and potential change impact.</p></article>
           <article><span className="landing-feature-icon feature-teal" aria-hidden="true">⇄</span><h2>Cross-layer tracing</h2><p>Follow supported API, handler, Edge Function and SQL relationships with source evidence.</p></article>
-          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>28 MCP tools</h2><p>Find dead-code candidates and make architecture context available to coding agents.</p></article>
+          <article><span className="landing-feature-icon feature-purple" aria-hidden="true">⌘</span><h2>29 MCP tools</h2><p>Find dead-code candidates and make architecture context available to coding agents.</p></article>
         </section>
         <PublicExamples />
         <section id="install" className="landing-install" aria-labelledby="install-title">
@@ -72,7 +72,7 @@ export function LandingPage({ onOpenWorkspace, onAccount, accountLabel }: { onOp
             <article className="landing-install-card">
               <span className="landing-install-label">NODE.JS 22+ · CROSS-PLATFORM</span>
               <h3>Install with npm / npx</h3>
-              <p>{terminalPreview?'Version 0.3.8 preview: install the tested GitHub Pages archive below. npm registry publication is pending owner approval.':'Install DevAtlas CLI from the public npm registry, or download the versioned archive.'} No npm account or native installer required.</p>
+              <p>{terminalPreview?'Tested v0.3.9 CLI preview (29 tools), available while npm publication is pending.':'Install DevAtlas CLI from the public npm registry, or download the versioned archive.'} No npm account or native installer required.</p>
               <div className="landing-command"><code>{terminalInstall}</code><button type="button" onClick={()=>void copyInstall()}>Copy</button></div>
               {copyStatus&&<p className="landing-small" role="status">{copyStatus}</p>}
               <p className="landing-small">Run in your project to configure Cursor, VS Code, Claude Code and Codex:</p><div className="landing-command"><code>devatlas setup --client all</code><button type="button" onClick={()=>void copyInstall("devatlas setup --client all")}>Copy setup</button></div><p className="landing-small">Run <code>devatlas web</code> for browser workspace, or <code>devatlas mcp "D:/YourProject"</code> for stdio. No native Electron-only connections.</p>

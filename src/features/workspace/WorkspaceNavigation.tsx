@@ -1,6 +1,6 @@
+import {AtlasImage} from '../../components/IntegrationImages'
 import {useEffect,useState} from 'react'
-import {desktopRelease,terminalVersion} from '../../lib/distribution.mjs'
-import {getDesktopConnections} from '../../lib/desktopConnections'
+import {terminalVersion} from '../../lib/distribution.mjs'
 
 export const primaryTools = [
   {id:'Overview',label:'Overview',icon:'⌂'},
@@ -37,7 +37,7 @@ export function WorkspaceNavigation({active,onSelect,projectCount,onHome}:{activ
  },[])
  function select(id:string){onSelect(id);setMenu(false);if(primaryTools.some(t=>t.id===id))setMore(false)}
  function item(tool:NavItem){
-  return <button type="button" key={tool.id} data-nav={tool.id} className={active===tool.id?'nav-item active':'nav-item'} aria-current={active===tool.id?'page':undefined} onClick={()=>select(tool.id)}><span className="nav-icon" aria-hidden="true">{tool.icon}</span><span className="nav-label">{tool.label}</span>{tool.id==='Projects'&&<span className="nav-count">{projectCount}</span>}</button>
+  return <button type="button" key={tool.id} data-nav={tool.id} className={active===tool.id?'nav-item active':'nav-item'} aria-current={active===tool.id?'page':undefined} onClick={()=>select(tool.id)}><span className="nav-icon" aria-hidden="true">{tool.id==='Code Atlas'?<AtlasImage kind="code"/>:tool.id==='Full-stack Atlas'?<AtlasImage kind="stack"/>:tool.icon}</span><span className="nav-label">{tool.label}</span>{tool.id==='Projects'&&<span className="nav-count">{projectCount}</span>}</button>
  }
  return <aside className={'sidebar workspace-sidebar'+(menu?' mobile-nav-open':'')}>
   <div className="workspace-brand-row">
@@ -52,6 +52,6 @@ export function WorkspaceNavigation({active,onSelect,projectCount,onHome}:{activ
    </div>
    {onHome&&<button type="button" className="nav-item nav-product" onClick={onHome}><span className="nav-icon" aria-hidden="true">←</span>Product &amp; downloads</button>}
   </nav>
-  <div className="sidebar-bottom"><div className="local-card"><span className="local-dot"/><div><strong>Local workspace</strong><small>Stored on this device</small></div></div><div className="sidebar-version">DEVATLAS <span>v{getDesktopConnections()?desktopRelease.version:terminalVersion}</span></div></div>
+  <div className="sidebar-bottom"><div className="local-card"><span className="local-dot"/><div><strong>Local workspace</strong><small>Stored on this device</small></div></div><div className="sidebar-version">DEVATLAS <span>v{terminalVersion}</span></div></div>
  </aside>
 }

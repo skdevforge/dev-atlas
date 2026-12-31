@@ -81,7 +81,7 @@ function cleanRoute(value) {
   const part=value.split(/[?#]/,1)[0].replace(/\/$/,'')||'/'
   return ROUTE.test(part)?part:null
 }
-export function analyzeFullStackArchitecture(inputFiles) {
+export function analyzeFullStackArchitecture(inputFiles,{pythonRoutes=[],pythonCoverage=null}={}) {
   if(!Array.isArray(inputFiles))throw new TypeError('inputFiles must be an array.')
   if(inputFiles.length>FULL_STACK_LIMITS.files)throw new RangeError('Repository exceeds the full-stack analysis file limit.')
   const files=[], seen=new Set()
@@ -272,6 +272,18 @@ export function analyzeFullStackArchitecture(inputFiles) {
       }else unknown('route-handler',path,tokens[i],method+' '+route,'Handler is unresolved, inline, ambiguous, or has middleware.')
     }
   }
+  // Optional local MCP AST route input. Browser callers pass no Python metadata.
+  for(const candidate of pythonRoutes.slice(0,2000)){
+    const {path,method,route,name,line,handlerLine,offset,framework}=candidate
+    if(typeof path!=='string'||!path.endsWith('.py')||path.startsWith('/')||path.includes('\\')||/[\x00-\x1f]/.test(path)||path.split('/').some(p=>!p||p==='.'||p==='..')||!METHODS.has(method?.toLowerCase())||cleanRoute(route)!==route||!IDENT.test(name)||!Number.isInteger(line)||line<1||!Number.isInteger(handlerLine)||handlerLine<1||!Number.isInteger(offset)||offset<0||!['Flask','FastAPI'].includes(framework))continue
+    const token={line,offset}
+    const id=addNode('python-route:'+path+':'+offset+':'+method,'backend-route',method+' '+route,path,token)
+    if(!id)continue
+    const key=method+' '+route,list=routes.get(key)||[];list.push(id);routes.set(key,list)
+    const handler=addNode('python-handler:'+path+':'+handlerLine+':'+name,'backend-handler',name,path,{line:handlerLine,offset})
+    link(id,handler,'route-handles',path,token,framework+' direct top-level constructor and literal route decorator; static candidate.')
+  }
+  if(pythonRoutes.length>2000||pythonCoverage?.truncated)truncated=true
   for(const [name,ids] of tables){const bare=name.split('.').at(-1),list=bareTables.get(bare)||[];list.push(...ids);bareTables.set(bare,list)}
   // Trace named declarations reachable from an indexed route handler.
   const visited=new Set(), enqueued=new Set(queue.map(fn=>fn.id))
@@ -335,7 +347,7 @@ export function analyzeFullStackArchitecture(inputFiles) {
   }
   return {
     schemaVersion:1,kind:'full-stack-architecture',generatedAt:new Date().toISOString(),nodes,edges,unresolved,
-    summary:{sourceFiles:files.length,skippedFiles:skipped,nodes:nodes.length,edges:edges.length,unresolved:unresolved.length,routes:nodes.filter(n=>n.type==='backend-route').length,databaseObjects:nodes.filter(n=>n.type==='database-object').length,truncated},
-    limitations:['Heuristic lexical analysis of JavaScript/TypeScript Express-style declarations, literal fetch/axios calls, named function calls and explicit relative imports, literal Supabase Edge Function invocations/entry conventions, simple literal SQL query calls and SQL CREATE TABLE declarations. Dart is limited to literal SDK table/function references.','Edges are inferred, never runtime proof. Route mounting, aliasing, unsupported imports, typed or general arrow-function bodies, JSX/regex/template syntax and dynamic paths can be missed or misclassified.','Literal .from() references do not identify a live database or prove a query was executed.','Non-supported languages, ignored/oversized files and capped results are not analyzed.'],
+    summary:{sourceFiles:files.length+(pythonCoverage?.parsedFiles??0),skippedFiles:skipped+(pythonCoverage?.skippedFiles??0),...(pythonCoverage?{pythonCoverage}:{}),nodes:nodes.length,edges:edges.length,unresolved:unresolved.length,routes:nodes.filter(n=>n.type==='backend-route').length,databaseObjects:nodes.filter(n=>n.type==='database-object').length,truncated},
+    limitations:[...(pythonCoverage?['Tree-sitter additionally recognizes direct Flask/FastAPI constructors and literal top-level decorated routes; Python services, imports, ORM and runtime route mounting are not traced.']:[]),'Heuristic lexical analysis of JavaScript/TypeScript Express-style declarations, literal fetch/axios calls, named function calls and explicit relative imports, literal Supabase Edge Function invocations/entry conventions, simple literal SQL query calls and SQL CREATE TABLE declarations. Dart is limited to literal SDK table/function references.','Edges are inferred, never runtime proof. Route mounting, aliasing, unsupported imports, typed or general arrow-function bodies, JSX/regex/template syntax and dynamic paths can be missed or misclassified.','Literal .from() references do not identify a live database or prove a query was executed.','Non-supported languages, ignored/oversized files and capped results are not analyzed.'],
   }
 }

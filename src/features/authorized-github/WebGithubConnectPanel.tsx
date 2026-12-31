@@ -90,6 +90,6 @@ export function WebGithubConnectPanel({onGraph,onResetGraph}:{onGraph:(graph:Aut
   </>}
   {(busy||session)&&<button className="secondary-button" onClick={disconnect}>{busy?'Cancel & disconnect':'Disconnect GitHub'}</button>}
   {message&&<p role="status" className="full-stack-status">{message}</p>}
-  <p>Source requests go directly to GitHub. Account authorization uses a secure code exchange; access tokens exist only in this session. Disconnect or leave this screen to discard them.</p>
+  <p>Source requests go directly to GitHub. Account authorization uses a secure code exchange; access tokens exist only in this session. Disconnect or close/reload the workspace to discard them.</p>
  </div>
 }

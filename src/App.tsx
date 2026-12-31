@@ -1,3 +1,4 @@
+import {ProviderImage,AtlasImage} from './components/IntegrationImages'
 import {useWorkspaceTheme} from './lib/useWorkspaceTheme'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AccountDialog } from './features/account/AccountDialog'
@@ -35,7 +36,7 @@ function App() {
   const [graphPrompt, setGraphPrompt] = useState(false)
   const [graphAccount, setGraphAccount] = useState(Boolean(resumeDestination))
   const [showAccount, setShowAccount] = useState(() => !isDesktop && account.callback)
-  const accountLabel = account.user ? 'Account' : 'Sign in'
+  const accountLabel = account.loading ? 'Restoring session…' : account.user ? 'Account' : 'Sign in'
   const openAccount = isDesktop ? undefined : () => setShowAccount(true)
   const [showLanding, setShowLanding] = useState(() => !isDesktop && !resumeDestination && !['#workspace', '#overview'].includes(window.location.hash))
   useEffect(() => {
@@ -118,12 +119,11 @@ function Workspace({onHome, theme, onAccount, accountLabel, initialNav, resumeNo
     backendJumpRef.current=true;setBackendOpen(true)
   }
   function closeBackend(){setBackendOpen(false);backendButtonRef.current?.focus()}
-  const graphTools = ['Code Atlas','Full-stack Atlas','Connections']
   const repoVisible = (activeNav==='Code Atlas'&&codeSource==='github')||(activeNav==='Full-stack Atlas'&&fullSource==='github')||(activeNav==='Connections'&&connectionProvider==='github')
   const repoMode=activeNav==='Code Atlas'?'code':activeNav==='Full-stack Atlas'?'full-stack':'connections'
   function activateRepository(){setRepoActive(true);setCodeSource('github');setFullSource('github')}
   function chooseConnection(provider:ConnectionProvider|null){
-    if(connectionProvider==='github'&&provider!== 'github'){setRepoActive(false);setRepoIdentity('');setCodeSource('local');setFullSource('local')}
+    
     setConnectionProvider(provider)
     if(provider==='github')activateRepository()
   }
@@ -152,7 +152,7 @@ function Workspace({onHome, theme, onAccount, accountLabel, initialNav, resumeNo
   }, [projects, search])
 
   function navigate(id:string) {
-    if(!graphTools.includes(id)){setRepoActive(false);setRepoIdentity('');setConnectionProvider(null);setCodeSource('local');setFullSource('local');setBackendOpen(false)}
+    
     setActiveNav(id)
     if (id === 'Code Atlas' || id === 'Full-stack Atlas') setVisited(current=>current.includes(id)?current:[...current,id])
     window.scrollTo({top:0,behavior:'instant'})
@@ -259,10 +259,10 @@ function Workspace({onHome, theme, onAccount, accountLabel, initialNav, resumeNo
           {!storageWritable&&<div className="notice workspace-alert" role="alert">Some project data cannot be read safely. Automatic saving is paused to protect it. <button onClick={()=>navigate('Storage Health')}>Storage &amp; recovery</button></div>}
           {isOverview&&<>
             <section className="workspace-start" aria-label="Start exploring">
-              <button className="workspace-start-card workspace-start-primary" data-quick="Code Atlas" onClick={()=>navigate('Code Atlas')}><span className="start-icon" aria-hidden="true">⌘</span><div><strong>Explore a repository</strong><p>Import local files, public repositories or authorized private GitHub repos.</p></div><span className="start-arrow" aria-hidden="true">→</span></button>
-              <button className="workspace-start-card" data-quick="Full-stack Atlas" onClick={()=>navigate('Full-stack Atlas')}><span className="start-icon" aria-hidden="true">⇄</span><div><strong>Trace application layers</strong><p>Choose GitHub or local source, then inspect an optional Supabase or Firebase backend.</p></div><span className="start-arrow" aria-hidden="true">→</span></button>
+              <button className="workspace-start-card workspace-start-primary" data-quick="Code Atlas" onClick={()=>navigate('Code Atlas')}><AtlasImage kind="code" large/><div><strong>Explore a repository</strong><p>Import local files, public repositories or authorized private GitHub repos.</p></div><span className="start-arrow" aria-hidden="true">→</span></button>
+              <button className="workspace-start-card" data-quick="Full-stack Atlas" onClick={()=>navigate('Full-stack Atlas')}><AtlasImage kind="stack" large/><div><strong>Trace application layers</strong><p>Choose GitHub or local source, then inspect an optional Supabase or Firebase backend.</p></div><span className="start-arrow" aria-hidden="true">→</span></button>
             </section>
-            <button type="button" className="workspace-connections-link" onClick={()=>navigate('Connections')}><span aria-hidden="true">◇</span><span>Connect GitHub, Supabase or Firebase</span><span aria-hidden="true">→</span></button>
+            <button type="button" className="workspace-connections-link" onClick={()=>navigate('Connections')}><span className="provider-inline-group"><ProviderImage provider="github"/><ProviderImage provider="supabase"/><ProviderImage provider="firebase"/></span><span>Connect GitHub, Supabase or Firebase</span><span aria-hidden="true">→</span></button>
             <section className="stats-grid workspace-stats" aria-label="Workspace summary">
               <article className="stat-card"><span>Total projects</span><strong>{projects.length}</strong></article>
               <article className="stat-card"><span>In progress</span><strong>{inProgressCount}</strong></article>
@@ -271,17 +271,17 @@ function Workspace({onHome, theme, onAccount, accountLabel, initialNav, resumeNo
           </>}
           {activeNav==='Code Atlas'&&<section className="graph-source-bar" aria-label="Code Atlas source">
             <div className="graph-source-tabs" role="group" aria-label="Repository source">
-              <button type="button" aria-pressed={codeSource==='local'} onClick={()=>setCodeSource('local')}>Local / public repo</button>
-              <button type="button" aria-pressed={codeSource==='github'} onClick={activateRepository}>Private GitHub repo</button>
+              <button type="button" aria-pressed={codeSource==='local'} onClick={()=>setCodeSource('local')}><AtlasImage kind="code"/>Local / public repo</button>
+              <button type="button" aria-pressed={codeSource==='github'} onClick={activateRepository}><ProviderImage provider="github"/>Private GitHub repo</button>
             </div>
             {repoIdentity&&<span className="graph-source-status"><i/> Repository snapshot · {repoIdentity}</span>}
           </section>}
           {activeNav==='Full-stack Atlas'&&<section className="graph-source-bar" aria-label="Full-stack Atlas connections">
             <div className="graph-source-tabs" role="group" aria-label="Architecture source">
-              <button type="button" aria-pressed={fullSource==='local'} onClick={()=>setFullSource('local')}>Local files</button>
-              <button type="button" aria-pressed={fullSource==='github'} onClick={activateRepository}>GitHub repository</button>
+              <button type="button" aria-pressed={fullSource==='local'} onClick={()=>setFullSource('local')}><AtlasImage kind="code"/>Local files</button>
+              <button type="button" aria-pressed={fullSource==='github'} onClick={activateRepository}><ProviderImage provider="github"/>GitHub repository</button>
             </div>
-            <button ref={backendButtonRef} type="button" className={backendOpen?'primary-button graph-backend-toggle':'secondary-button graph-backend-toggle'} aria-expanded={backendOpen} onClick={openBackend}>{backendOpen?'View backend':'Connect backend'} <span aria-hidden="true">{backendOpen?'↓':'+'}</span></button>
+            <button ref={backendButtonRef} type="button" className={backendOpen?'primary-button graph-backend-toggle':'secondary-button graph-backend-toggle'} aria-expanded={backendOpen} onClick={openBackend}><span className="provider-inline-group"><ProviderImage provider="supabase"/><ProviderImage provider="firebase"/></span>{backendOpen?'View backend':'Connect backend'} <span aria-hidden="true">{backendOpen?'↓':'+'}</span></button>
             {repoIdentity&&fullSource==='github'&&<span className="graph-source-status"><i/> {repoIdentity}</span>}
           </section>}
           {visited.includes('Code Atlas')&&<div hidden={activeNav!=='Code Atlas'||codeSource!=='local'} className="retained-view"><CodeAtlas/></div>}
@@ -332,12 +332,12 @@ function Workspace({onHome, theme, onAccount, accountLabel, initialNav, resumeNo
             </section>
           )}
 
-          {repoActive&&graphTools.includes(activeNav)&&<div hidden={!repoVisible} className="retained-view connected-repository-view">
+          {repoActive&&<div hidden={!repoVisible} className="retained-view connected-repository-view">
             <GraphAccountGate.Provider value={(_destination,action)=>gate(activeNav==='Code Atlas'?'Code Atlas GitHub':activeNav==='Full-stack Atlas'?'Full-stack Atlas GitHub':'Connections',action)}>
               <AuthorizedGithubAtlas mode={repoMode} onIdentity={setRepoIdentity}/>
             </GraphAccountGate.Provider>
           </div>}
-          {graphTools.includes(activeNav)&&backendOpen&&<section ref={backendPanelRef} tabIndex={-1} hidden={activeNav!=='Full-stack Atlas'} className="graph-backend-panel retained-view" aria-label="Connected backend metadata">
+          {backendOpen&&<section ref={backendPanelRef} tabIndex={-1} hidden={activeNav!=='Full-stack Atlas'} className="graph-backend-panel retained-view" aria-label="Connected backend metadata">
             <div className="graph-backend-heading"><div><h2>Backend connection</h2><p>Inspect Supabase or Firebase metadata alongside {fullSource==='github'?(repoIdentity||'your selected repository'):'your local source analysis'}. Project-to-code links are not verified automatically.</p></div><button type="button" className="secondary-button" onClick={closeBackend}>Close backend</button></div>
             <GraphAccountGate.Provider value={(_destination,action)=>gate('Full-stack Atlas backend',action)}>
               <BackendAccess key={fullSource==='github'?'repo:'+repoIdentity:'local'}/>

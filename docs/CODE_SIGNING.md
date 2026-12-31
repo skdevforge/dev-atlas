@@ -1,5 +1,7 @@
 # Windows code signing — readiness
 
+Stable v0.3.9 uses an unsigned ordinary release workflow and stricter verification gates. The protected historical signing lab is not proof of trusted public signing. No trusted signing identity is configured or asserted.
+
 DevAtlas Windows v0.3.8 is unsigned (verified 2026-12-31). The [release build log](https://github.com/skdevforge/dev-atlas/actions/runs/52531323075/job/162525347259) explicitly reports that no signing certificate is configured and signing was skipped for both DevAtlas.exe and DevAtlas.Setup.0.3.8.exe. The release passed its isolated Windows installation and smoke tests, and provides a checksum. The existing published installer and release tag
 are immutable; a future signed release must use a fresh version and tag.
 A checksum verifies the downloaded bytes against the release manifest; it is

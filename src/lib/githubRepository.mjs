@@ -1,9 +1,9 @@
-import { languageForPath } from './languages/adapters.mjs'
+import { languageForPath, LANGUAGE_NAMES } from './languages/adapters.mjs'
 export const GITHUB_IMPORT_MAX_FILES = 5000
 export const GITHUB_IMPORT_MAX_SOURCE_BYTES = 100 * 1024 * 1024
 export const GITHUB_IMPORT_MAX_SOURCE_FILE_BYTES = 2 * 1024 * 1024
 const MANIFESTS = new Set(['pubspec.yaml','requirements.txt','pyproject.toml','pipfile','setup.py','setup.cfg','package.json','go.mod','cargo.toml','pom.xml','build.gradle','build.gradle.kts'])
-const SUPPORTED_LANGUAGES = ['Dart', 'Python', 'JavaScript', 'TypeScript', 'Java', 'Go', 'Rust']
+const SUPPORTED_LANGUAGES = Object.values(LANGUAGE_NAMES)
 const IGNORED = new Set(['.git','.dart_tool','.idea','.pytest_cache','.mypy_cache','.tox','.venv','.next','.gradle','__pycache__','build','coverage','dist','node_modules','pods','target','venv','vendor'])
 
 export function parseGitHubRepositoryUrl(value) {

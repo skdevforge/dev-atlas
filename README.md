@@ -4,7 +4,7 @@
 
 DevAtlas turns complex repositories into interactive visual maps. Explore dependencies, trace supported frontend-to-database paths, identify potentially unused code, and give AI coding agents structured codebase context.
 
-[**Explore live examples**](https://skdevforge.github.io/dev-atlas/#examples) · [**Open workspace**](https://skdevforge.github.io/dev-atlas/#workspace) · [**Download for Windows**](https://github.com/skdevforge/dev-atlas/releases/tag/v0.3.8)
+[**Explore live examples**](https://skdevforge.github.io/dev-atlas/#examples) · [**Open workspace**](https://skdevforge.github.io/dev-atlas/#workspace) · [**Download for Windows**](https://github.com/skdevforge/dev-atlas/releases/latest)
 
 [![DevAtlas interactive workspace demo](public/demo/devatlas-ui-demo.gif)](https://skdevforge.github.io/dev-atlas/#examples)
 
@@ -12,19 +12,21 @@ DevAtlas turns complex repositories into interactive visual maps. Explore depend
 
 ## What you can do today
 
-- **Explore code visually:** module, file and function views; dependency evidence and potential change impact across seven language adapters.
+- **Explore code visually:** module, file and function views; dependency evidence and potential change impact across 16 language families in browser and MCP.
 - **Trace the stack:** follow supported API calls, handlers, services, Edge Functions and SQL relationships.
 - **Review dead code:** Tree-sitter-powered JS/JSX/TS/TSX candidates via a read-only MCP tool.
-- **Connect an AI coding agent:** 28 local MCP tools with project-scoped setup for Cursor, VS Code, Claude Code and Codex.
+- **Connect an AI coding agent:** 29 local MCP tools with project-scoped setup for Cursor, VS Code, Claude Code and Codex.
 - **Connect your own repositories:** local folders, public GitHub, or optionally authorize private GitHub and supported backend metadata.
 
 [**Connect your AI agent**](https://skdevforge.github.io/dev-atlas/#install) · [MCP on Glama](https://glama.ai/mcp/servers/skdevforge/dev-atlas)
 
+- **Code health:** review verified import cycles, parser coverage and potential unobserved direct npm dependencies with `get_code_health`.
+
 ## Get started
 
-**v0.3.8:** [Windows release](https://github.com/skdevforge/dev-atlas/releases/tag/v0.3.8) · [CLI preview](https://skdevforge.github.io/dev-atlas/downloads/devatlas-cli-0.3.8-preview.tgz) · [npm package](https://www.npmjs.com/package/@skdevforge/devatlas-cli) (v0.3.7 until the next version is published).
+**v0.3.9:** [Windows release](https://github.com/skdevforge/dev-atlas/releases/latest) · [CLI install / verified archive](https://skdevforge.github.io/dev-atlas/#install) · [npm package](https://www.npmjs.com/package/@skdevforge/devatlas-cli) (new versions require npm owner approval).
 
-After installing the v0.3.8 CLI (Node.js 22+), run `devatlas setup --client all` in your project and approve the server in your editor. See the installation guide for details.
+After installing the v0.3.9 CLI (Node.js 22+), run `devatlas setup --client all` in your project and approve the server in your editor. See the installation guide for details.
 
 ## Documentation & roadmap
 

@@ -20,6 +20,11 @@ on:
         type: boolean
         required: true
         default: false
+      sign_lab:
+        description: Run the approved signing-only lab workflow (experimental branch only)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +35,7 @@ concurrency:
 
 jobs:
   check-release:
+    if: github.event_name != 'workflow_dispatch' || inputs.sign_lab != true
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.release.outputs.build }}
@@ -77,7 +83,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected a stable numeric package version" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -and -not (($env:GITHUB_EVENT_NAME -eq 'pull_request' -or ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -and $env:GITHUB_REF -eq 'refs/heads/feat/advanced-intelligence-lab')) -and $version -match '^\d+\.\d+\.\d+-lab\.\d+$')) { throw 'Only stable releases or pull-request lab versions are allowed.' }
           "tag=v$version" >> $env:GITHUB_OUTPUT
 
       - name: Install locked dependencies
@@ -118,6 +124,21 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLowerInvariant()
           "$hash  $($installer.Name)" | Set-Content -Encoding ascii release/SHA256SUMS.txt
 
+      - name: Verify installer integrity and signature policy
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = "release/DevAtlas.Setup.$version.exe"
+          $isLab = $version -match '-lab\.'
+          $report = ./scripts/verify-windows-release.ps1 -InstallerPath $installer -ChecksumPath release/SHA256SUMS.txt -AllowPrerelease:$isLab
+          $report
+          if ((ConvertFrom-Json $report).signatureStatus -eq 'NotSigned') {
+            $rejected = $false
+            try { ./scripts/verify-windows-release.ps1 -InstallerPath $installer -ChecksumPath release/SHA256SUMS.txt -AllowPrerelease:$isLab -RequireSignature | Out-Null }
+            catch { if ($_.Exception.Message -notmatch 'NotSigned') { throw }; $rejected = $true }
+            if (-not $rejected) { throw 'Unsigned installer passed strict signature verification.' }
+          }
+
       - name: Retain verified installer
         uses: actions/upload-artifact@v4
         with:
@@ -129,7 +150,7 @@ jobs:
 
   publish:
     needs: build-windows
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -167,6 +188,7 @@ jobs:
               exit "$status"
             fi
           fi
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Only stable versions can be published"; exit 1; }
           asset="release-artifacts/DevAtlas.Setup.${TAG#v}.exe"
           test -f "$asset"
           flags=()
@@ -191,3 +213,9 @@ jobs:
           cmp release-artifacts/SHA256SUMS.txt published-release/SHA256SUMS.txt
           cd published-release
           sha256sum --check SHA256SUMS.txt
+
+  sign-lab:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/advanced-intelligence-lab' && inputs.sign_lab == true
+    uses: ./.github/workflows/windows-signing-lab.yml
+    with:
+      sign: true
