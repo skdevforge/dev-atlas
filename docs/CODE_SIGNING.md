@@ -1,6 +1,6 @@
 # Windows code signing — readiness
 
-DevAtlas 0.3.2 is unsigned. The existing published installer and release tag
+DevAtlas Windows v0.3.8 is unsigned (verified 2026-12-31). The [release build log](https://github.com/skdevforge/dev-atlas/actions/runs/52531323075/job/162525347259) explicitly reports that no signing certificate is configured and signing was skipped for both DevAtlas.exe and DevAtlas.Setup.0.3.8.exe. The release passed its isolated Windows installation and smoke tests, and provides a checksum. The existing published installer and release tag
 are immutable; a future signed release must use a fresh version and tag.
 A checksum verifies the downloaded bytes against the release manifest; it is
 not a publisher signature or a guarantee of safety.
@@ -31,11 +31,20 @@ the repository, public Pages site, release asset, or renderer.
 
 ## Independent post-release verification
 
+Download from the [official v0.3.8 release](https://github.com/skdevforge/dev-atlas/releases/tag/v0.3.8). To check just the file's Windows signature and integrity locally without running it:
+
+```powershell
+Get-AuthenticodeSignature .\DevAtlas.Setup.0.3.8.exe | Select-Object Status, SignerCertificate
+Get-FileHash .\DevAtlas.Setup.0.3.8.exe -Algorithm SHA256
+```
+
+Expect `NotSigned` for this release. Compare the hash with the official manifest; never disable Windows security. A GitHub-verified release commit is not an Authenticode signature.
+
 Download the exact versioned installer and accompanying SHA256SUMS.txt from
 the official GitHub Release. On Windows, using the reviewed checkout:
 
 ```powershell
-./scripts/verify-windows-release.ps1 -InstallerPath .\DevAtlas.Setup.0.3.2.exe -ChecksumPath .\SHA256SUMS.txt
+./scripts/verify-windows-release.ps1 -InstallerPath .\DevAtlas.Setup.0.3.8.exe -ChecksumPath .\SHA256SUMS.txt
 ```
 
 This is read-only; the script does not install or run the downloaded program.

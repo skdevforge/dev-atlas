@@ -1,4 +1,6 @@
-# DevAtlas v0.3.8 candidate — code intelligence and first impression
+# DevAtlas v0.3.8 — code intelligence and first impression
+
+Merged in [PR #46](https://github.com/skdevforge/dev-atlas/pull/46); website and Windows release published. CLI preview is available; npm v0.3.8 still awaits owner-approved publication as of 2026-12-31. See [current implementation](IMPLEMENTATION.md).
 
 ## What changed
 - Local MCP scanner parses JS/JSX/TS/TSX with the WASM Tree-sitter runtime and language grammars. It extracts declarations, multiline literal imports and named import/export references without executing source. Unsupported languages and failed parses continue using existing heuristic adapters. The browser's live-import analyzer is still heuristic; public example metadata is generated with the local scanner.
@@ -41,5 +43,6 @@ Use `devatlas setup --client cursor`, `vscode`, `claude-code`, or `codex` for a 
 
 For Claude Desktop and other stdio MCP clients, use the manual Connections → MCP generator and merge its `mcpServers` entry into the client's documented local config. Client-specific approval and actual launch must still be verified on the user's machine. Never share a server that gives an agent access to private source unless its privacy settings are appropriate.
 
-## Release order
-0.3.8 is a candidate until published. The current public 0.3.7 CLI still has 27 tools and does not implement setup. Merge only after CI review, run the **Stage DevAtlas CLI on npm** workflow, approve its staged package with owner 2FA, verify registry version 0.3.8, then rerun Pages deployment and MCP Registry workflows. Pages deploys the independently built website even if npm publication is pending, serves a separately named preview package only after packaged CLI smoke tests, and keeps the immutable stable registry archive. When the registry version becomes public, rerun Pages to switch to the verified published archive. The Windows download remains on the previous release until a new asset exists. Windows release CI builds the separate installer. Do not overwrite v0.3.7 artifacts.
+## Distribution status
+
+The Windows v0.3.8 release and GitHub Pages deployment are live; the installer is unsigned. The public npm CLI remains v0.3.7 (27 tools, no new setup command). Use the separately named v0.3.8 preview archive until the maintainer stages and approves npm v0.3.8, verifies registry installation, then reruns Pages and MCP Registry. Existing releases and published tarballs remain immutable. See [installation](INSTALLATION.md), [publishing](NPM_PUBLISHING.md) and the [future roadmap](ROADMAP.md).
