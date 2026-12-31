@@ -1,4 +1,6 @@
-# DevAtlas — Project Status
+# DevAtlas — Project Status (historical milestone log)
+
+**Current status:** [v0.3.8 implementation and verification](docs/IMPLEMENTATION.md) · [Future priorities](docs/ROADMAP.md). Reviewed 2026-12-31. The older milestone entries below are preserved for historical reference; their version labels and pending items may have been superseded.
 
 **Last updated:** 2026-12-21  
 **Current phase:** M26 — Shared multilingual browser and MCP adapters  
