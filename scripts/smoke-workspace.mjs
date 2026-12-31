@@ -289,6 +289,13 @@ try{
  assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  await mobile.getByRole('button',{name:'Switch to dark mode'}).click()
  assert.equal(await mobile.locator('.app-shell').getAttribute('data-theme'),'dark')
+ // Theme must not flash unreadable white surfaces underneath light text.
+ const darkCard=await mobile.locator('.workspace-start-card').first().evaluate(el=>{
+   const bg=getComputedStyle(el).backgroundColor.match(/\d+/g)?.slice(0,3).map(Number)??[]
+   const fg=getComputedStyle(el.querySelector('strong')).color.match(/\d+/g)?.slice(0,3).map(Number)??[]
+   return bg.length===3&&fg.length===3&&Math.max(...bg)<110&&Math.min(...fg)>140
+ })
+ assert.equal(darkCard,true)
  assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  await mobile.screenshot({path:'test-artifacts/mobile-overview.png'})
  await mobile.getByRole('button',{name:'Open navigation'}).click()
