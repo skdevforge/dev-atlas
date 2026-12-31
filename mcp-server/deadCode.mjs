@@ -1,5 +1,6 @@
 // Knip-inspired graph reachability; independent implementation, no code deletion.
 import path from 'node:path'
+import {isJsGrammar} from './treeSitter.mjs'
 const normalize = value=>String(value).replace(/^\.\//,'').replace(/\\/g,'/')
 const convention = /(?:^|\/)(?:index|main|app|server|cli|entry|[\w.-]+\.test|[\w.-]+\.spec|[\w.-]+\.config|route|page|layout|middleware)\.[cm]?[jt]sx?$|(?:^|\/)(?:tests?|__tests__|pages|routes|scripts|migrations|fixtures|examples|functions|api)\//i
 function manifestEntries(manifests,paths){
@@ -21,7 +22,9 @@ function manifestEntries(manifests,paths){
  return entries
 }
 export function findDeadCode({sourceFiles,syntax,dependencies,manifests,coverage},{entryFiles=[],limit=100}={}){
- const parsed=new Map([...syntax].filter(([,v])=>v.ok))
+ if(!Number.isInteger(limit)||limit<1||limit>500||!Array.isArray(entryFiles)||entryFiles.length>100)throw new RangeError('Invalid dead-code query limits')
+ const jsSyntax=new Map([...syntax].filter(([,v])=>isJsGrammar(v.grammar)))
+ const parsed=new Map([...jsSyntax].filter(([,v])=>v.ok))
  const paths=new Set(parsed.keys())
  const explicit=entryFiles.map(normalize)
  for(const file of explicit)if(!paths.has(file))throw Error('Entry file is not a successfully parsed JS/TS source: '+file)
@@ -58,6 +61,6 @@ export function findDeadCode({sourceFiles,syntax,dependencies,manifests,coverage
  for(const item of candidates)counts[item.kind]=(counts[item.kind]||0)+1
  const dynamic=[...parsed.values()].filter(v=>v.dynamic).length
  const unresolvedRelative=dependencies.unresolved.filter(x=>x.specifier?.startsWith('.')).length
- const failed=[...syntax.values()].filter(v=>!v.ok).length
- return {analysis:'tree-sitter-js-ts-static',entryFiles:[...roots].sort().slice(0,200),entryFilesCount:roots.size,coverage:{...coverage,parsedFiles:parsed.size,parserFailures:failed,unsupportedSourceFiles:sourceFiles.length-syntax.size,dynamicImportFiles:dynamic,unresolvedRelativeImports:unresolvedRelative},counts,totalCandidates:candidates.length,candidates:candidates.slice(0,limit),truncated:candidates.length>limit,limitations:['Candidates only: do not delete automatically.','JS/JSX/TS/TSX only; entry discovery is conservative, not a complete framework/plugin resolver.','Aliases, dynamic imports, reflection, public APIs, JSX/framework registration, partial scans and unsupported languages can cause false positives.',...(!roots.size?['No entry files detected; unreachable files and unused exports are suppressed. Supply entry_files.']:[])]}
+ const failed=[...jsSyntax.values()].filter(v=>!v.ok).length
+ return {analysis:'tree-sitter-js-ts-static',entryFiles:[...roots].sort().slice(0,200),entryFilesCount:roots.size,coverage:{...coverage,parsedFiles:parsed.size,parserFailures:failed,unsupportedSourceFiles:sourceFiles.length-jsSyntax.size,dynamicImportFiles:dynamic,unresolvedRelativeImports:unresolvedRelative},counts,totalCandidates:candidates.length,candidates:candidates.slice(0,limit),truncated:candidates.length>limit,limitations:['Candidates only: do not delete automatically.','JS/JSX/TS/TSX only; entry discovery is conservative, not a complete framework/plugin resolver.','Aliases, dynamic imports, reflection, public APIs, JSX/framework registration, partial scans and unsupported languages can cause false positives.',...(!roots.size?['No entry files detected; unreachable files and unused exports are suppressed. Supply entry_files.']:[])]}
 }

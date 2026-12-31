@@ -4,11 +4,14 @@
 param(
     [Parameter(Mandatory)][string]$InstallerPath,
     [Parameter(Mandatory)][string]$ChecksumPath,
-    [switch]$RequireSignature
+    [switch]$RequireSignature,
+    [switch]$AllowPrerelease,
+    [string]$ExpectedPublisher
 )
 $ErrorActionPreference = 'Stop'
 $installer = Get-Item -LiteralPath $InstallerPath
-if ($installer.PSIsContainer -or $installer.Name -notmatch '^DevAtlas\.Setup\.\d+\.\d+\.\d+\.exe$') {
+$namePattern = if ($AllowPrerelease) { '^DevAtlas\.Setup\.\d+\.\d+\.\d+(?:-lab\.\d+)?\.exe$' } else { '^DevAtlas\.Setup\.\d+\.\d+\.\d+\.exe$' }
+if ($installer.PSIsContainer -or $installer.Name -notmatch $namePattern) {
     throw "Expected a versioned DevAtlas Windows installer."
 }
 $manifest = Get-Item -LiteralPath $ChecksumPath
@@ -30,9 +33,10 @@ $status = [string]$signature.Status
 if ($status -eq 'Valid') {
     if (-not $signature.SignerCertificate) { throw 'Signature has no signer certificate.' }
     $publisher = $signature.SignerCertificate.Subject
+    if ($ExpectedPublisher -and $publisher -cne $ExpectedPublisher) { throw 'Signer certificate subject does not match the independently expected publisher.' }
     $timestamped = $null -ne $signature.TimeStamperCertificate
     if (-not $timestamped) { throw 'The signature has no trusted timestamp certificate.' }
-} elseif ($status -eq 'NotSigned' -and -not $RequireSignature) {
+} elseif ($status -eq 'NotSigned' -and -not $RequireSignature -and -not $ExpectedPublisher) {
     $publisher = $null
     $timestamped = $false
     Write-Warning 'This released installer is unsigned. A matching hash is not publisher authentication.'

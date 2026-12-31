@@ -1,0 +1,80 @@
+name: Lab Windows signing (manual, never publishes)
+on:
+  workflow_call:
+    inputs:
+      sign:
+        description: Confirm a reviewed branch and an approved, trusted signing identity
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: devatlas-lab-signing
+  cancel-in-progress: false
+jobs:
+  sign-test:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/advanced-intelligence-lab' && inputs.sign == true
+    environment: devatlas-windows-signing-lab
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build with required Authenticode signing
+        shell: pwsh
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+          EXPECTED_PUBLISHER: ${{ vars.DEVATLAS_EXPECTED_PUBLISHER }}
+        run: |
+          if (!$env:WIN_CSC_LINK -or !$env:WIN_CSC_KEY_PASSWORD -or !$env:EXPECTED_PUBLISHER) { throw 'Approved signing credentials and independently confirmed publisher are required.' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+-lab\.\d+$') { throw 'Only experimental lab version allowed.' }
+          npx --no-install electron-builder --win nsis --x64 --publish never --config.forceCodeSigning=true
+          if ($LASTEXITCODE -ne 0) { throw 'Signing build failed.' }
+      - name: Verify final signed bytes and publisher (before execution)
+        shell: pwsh
+        env:
+          EXPECTED_PUBLISHER: ${{ vars.DEVATLAS_EXPECTED_PUBLISHER }}
+        run: |
+          if (!$env:EXPECTED_PUBLISHER) { throw 'Expected publisher missing.' }
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = Get-Item "release/DevAtlas.Setup.$version.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 $installer.FullName).Hash.ToLowerInvariant()
+          "$hash  $($installer.Name)" | Set-Content -Encoding ascii release/SHA256SUMS.txt
+          ./scripts/verify-windows-release.ps1 -InstallerPath $installer.FullName -ChecksumPath release/SHA256SUMS.txt -AllowPrerelease -RequireSignature -ExpectedPublisher $env:EXPECTED_PUBLISHER | Set-Content release/signature-verification.json
+          $app = Get-AuthenticodeSignature -LiteralPath 'release/win-unpacked/DevAtlas.exe'
+          if ($app.Status -ne 'Valid' -or !$app.TimeStamperCertificate -or $app.SignerCertificate.Subject -cne $env:EXPECTED_PUBLISHER) { throw 'Packaged application signature failed.' }
+      - name: Install and smoke test the verified signed installer
+        shell: pwsh
+        env:
+          EXPECTED_PUBLISHER: ${{ vars.DEVATLAS_EXPECTED_PUBLISHER }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = Get-Item "release/DevAtlas.Setup.$version.exe"
+          $dir = Join-Path $env:RUNNER_TEMP "DevAtlas-Signed-Smoke-$env:GITHUB_RUN_ID"
+          $setup = Start-Process -FilePath $installer.FullName -ArgumentList "/S /D=$dir" -PassThru
+          if (!$setup.WaitForExit(120000)) { Stop-Process -Id $setup.Id -Force -ErrorAction SilentlyContinue; throw 'Installer timed out.' }
+          if ($setup.ExitCode -ne 0) { throw 'Installer failed.' }
+          $app = Join-Path $dir 'DevAtlas.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $app
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or $signature.SignerCertificate.Subject -cne $env:EXPECTED_PUBLISHER) { throw 'Installed application signature failed.' }
+          $proc = Start-Process -FilePath $app -ArgumentList '--devatlas-smoke-test' -PassThru
+          if (!$proc.WaitForExit(60000)) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; throw 'Renderer timed out.' }
+          if ($proc.ExitCode -ne 0) { throw 'Renderer smoke failed.' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-signed-windows
+          path: |
+            release/DevAtlas.Setup.*.exe
+            release/SHA256SUMS.txt
+            release/signature-verification.json
+          if-no-files-found: error

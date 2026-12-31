@@ -47,10 +47,11 @@ try{
  const ready=await request(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'package-smoke',version:'1.0'}})
  assert.equal(ready.error,undefined)
  mcp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n')
- const list=await request(2,'tools/list');assert.equal(list.result.tools.length,28)
+ const list=await request(2,'tools/list');assert.equal(list.result.tools.length,29)
  assert.ok(list.result.tools.some(tool=>tool.name==='find_dead_code'))
+ const health=await request(31,'tools/call',{name:'get_code_health',arguments:{}});assert.equal(JSON.parse(health.result.content[0].text).analysis,'bounded-static-code-health')
  const dead=await request(30,'tools/call',{name:'find_dead_code',arguments:{}});assert.equal(JSON.parse(dead.result.content[0].text).coverage.parsedFiles,1)
  const called=await request(3,'tools/call',{name:'get_repository_summary',arguments:{}})
  assert.notEqual(called.result.isError,true)
- console.log('Packaged CLI smoke passed: version, loopback web, GIF, 28 MCP tools, dead-code call, setup and repository summary.')
+ console.log('Packaged CLI smoke passed: version, loopback web, GIF, 29 MCP tools, dead-code call, setup and repository summary.')
 }finally{await stop(web);await stop(mcp);await rm(temp,{recursive:true,force:true})}

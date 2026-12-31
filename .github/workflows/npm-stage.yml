@@ -34,8 +34,10 @@ jobs:
       - run: node scripts/package-cli.mjs
       - name: Verify the exact package before staging
         run: |
-          archive=$(find dist/downloads -name 'devatlas-cli-*.tgz' -type f)
-          test -f "$archive"
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Lab versions cannot be staged from this workflow."; exit 1; }
+          archive="dist/downloads/devatlas-cli-$version.tgz"
+          node scripts/check-npm-release.mjs "$archive" "$version" stable
           npm install -g --prefix "$RUNNER_TEMP/devatlas-cli-test" --ignore-scripts "$archive"
           node scripts/smoke-cli.mjs "$RUNNER_TEMP/devatlas-cli-test/bin/devatlas"
           npm publish "$archive" --dry-run --ignore-scripts --access public
@@ -43,6 +45,8 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
         run: |
-          archive=$(find dist/downloads -name 'devatlas-cli-*.tgz' -type f)
-          test -f "$archive"
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Lab versions cannot be staged from this workflow."; exit 1; }
+          archive="dist/downloads/devatlas-cli-$version.tgz"
+          node scripts/check-npm-release.mjs "$archive" "$version" stable
           npm stage publish "$archive" --access public --ignore-scripts

@@ -1,9 +1,11 @@
-import {parseSyntax,syntaxGrammar} from './treeSitter.mjs'
+import {parseSyntax,syntaxGrammar,isJsGrammar} from './treeSitter.mjs'
 import {findDeadCode} from './deadCode.mjs'
+import {getCodeHealth} from './codeHealth.mjs'
+import {createHash} from 'node:crypto'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { buildRepositoryIndex } from '../src/lib/repositoryIndex.mjs'
-import { buildSymbolIndex, MAX_SYMBOL_SOURCE_FILE_BYTES, MAX_SYMBOL_SOURCE_TOTAL_BYTES } from '../src/lib/symbolIndex.mjs'
+import { extractSymbolsFromSource, MAX_SYMBOL_SOURCE_FILE_BYTES, MAX_SYMBOL_SOURCE_TOTAL_BYTES } from '../src/lib/symbolIndex.mjs'
 import { buildDependencyGraph } from '../src/lib/dependencyGraph.mjs'
 import { buildHierarchicalGraph } from '../src/lib/hierarchicalGraph.mjs'
 import { parseExternalDependencies } from '../src/lib/externalDependencies.mjs'
@@ -74,6 +76,7 @@ export async function createCodebaseService(repositoryPath) {
   let snapshot = null
   let fullStackCache = null
   let architectureQueryCache = null
+  let syntaxCache = new Map()
 
   async function refresh() {
     const descriptors = await walk(root)
@@ -119,23 +122,37 @@ export async function createCodebaseService(repositoryPath) {
     repositoryIndex.files = descriptors.map((file) => ({ path:file.path, name:file.name, extension:path.extname(file.name).toLowerCase(), language:file.language, kind:file.kind, size:file.size })).sort((a,b)=>a.path.localeCompare(b.path))
     repositoryIndex.repositoryName = path.basename(root)
     const maxSymbols = 50000
-    const baseSymbols = buildSymbolIndex(sourceFiles.filter((file) => ['dart','python'].includes(file.language)), undefined, maxSymbols)
-    const syntax = new Map()
-    for (const file of sourceFiles) if (syntaxGrammar(file)) syntax.set(file.path, await parseSyntax(file))
-    const extraSymbols = []
-    const remainingSymbols = Math.max(0, maxSymbols - baseSymbols.symbols.length)
+    const syntax = new Map(), nextCache=new Map()
+    let reusedSyntaxFiles=0
     for (const file of sourceFiles) {
-      if (remainingSymbols <= extraSymbols.length) break
-      if (!['dart','python','sql'].includes(file.language)) {
-        const parsed = syntax.get(file.path)
-        extraSymbols.push(...(parsed?.ok ? parsed.symbols.slice(0, remainingSymbols - extraSymbols.length) : extractAdditionalSymbols(file, remainingSymbols - extraSymbols.length)))
-      }
+      const grammar=syntaxGrammar(file)
+      if(!grammar)continue
+      const hash=createHash('sha256').update(file.content).digest('hex')
+      const previous=syntaxCache.get(file.path)
+      const reused=previous?.hash===hash&&previous.grammar===grammar
+      const parsed=reused?previous.parsed:await parseSyntax(file)
+      if(reused)reusedSyntaxFiles++
+      syntax.set(file.path,parsed)
+      // Do not cache infrastructure failures; retry on the next refresh.
+      if(parsed.reason!=='parser-unavailable')nextCache.set(file.path,{hash,grammar,parsed})
     }
-    const combinedSymbols = baseSymbols.symbols.concat(extraSymbols)
-    const symbols = { ...baseSymbols, symbols: combinedSymbols, summary: { ...baseSymbols.summary, totalSymbols: combinedSymbols.length, truncated: baseSymbols.summary.truncated || combinedSymbols.length >= maxSymbols } }
+    const combinedSymbols=[]
+    let symbolsTruncated=false
+    for(const file of sourceFiles){
+      const remaining=maxSymbols-combinedSymbols.length
+      if(remaining<=0){symbolsTruncated=true;break}
+      if(file.language==='sql')continue
+      const parsed=syntax.get(file.path)
+      const found=parsed?.ok?parsed.symbols: ['dart','python'].includes(file.language)
+        ?extractSymbolsFromSource(file.content,file,remaining)
+        :extractAdditionalSymbols(file,remaining)
+      combinedSymbols.push(...found.slice(0,remaining))
+      if(found.length>=remaining)symbolsTruncated=true
+    }
+    const symbols={symbols:combinedSymbols,summary:{totalSymbols:combinedSymbols.length,truncated:symbolsTruncated}}
     const packageName = packageNameFromManifests(manifests)
     const baseDependencies = buildDependencyGraph(sourceFiles.filter((file) => ['dart','python'].includes(file.language)), { packageName })
-    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests), new Map([...syntax].filter(([,v])=>v.ok).map(([p,v])=>[p,v.imports])))
+    const additionalDependencies = buildAdditionalDependencyGraph(sourceFiles.filter(file=>file.language!=='sql'), goModulesFromManifests(manifests), new Map([...syntax].filter(([,v])=>v.ok&&isJsGrammar(v.grammar)).map(([p,v])=>[p,v.imports])))
     const dependencies = { ...baseDependencies, edges: baseDependencies.edges.concat(additionalDependencies.edges), unresolved: baseDependencies.unresolved.concat(additionalDependencies.unresolved) }
     const hierarchy = buildHierarchicalGraph(repositoryIndex.files, dependencies.edges)
     const functionCallGraph = buildFunctionCallGraph(sourceFiles.filter(file=>file.language!=='sql'), symbols.symbols)
@@ -143,6 +160,7 @@ export async function createCodebaseService(repositoryPath) {
 
     fullStackCache = null
     architectureQueryCache = null
+    syntaxCache=nextCache
     snapshot = {
       repository: { name: path.basename(root), path: root, indexedAt: new Date().toISOString(), projectType: repositoryIndex.projectType },
       files: repositoryIndex.files,
@@ -156,6 +174,7 @@ export async function createCodebaseService(repositoryPath) {
       moduleEdges: hierarchy.edges,
       externalDependencies: external.dependencies,
       coverage: {
+        reusedSyntaxFiles,
         discoveredFiles: descriptors.length,
         indexedFiles: repositoryIndex.files.length,
         scannedSourceFiles: sourceFiles.length,
@@ -175,11 +194,30 @@ export async function createCodebaseService(repositoryPath) {
     return snapshot
   }
 
+  function architecture(data) {
+    const eligible = data.sourceFiles.filter(file => isFullStackSourcePath(file.path))
+    if(!fullStackCache){
+      const pythonRoutes=[]
+      let parsedFiles=0,skippedFiles=0,truncated=false
+      for(const [path,parsed] of data.syntax){
+        if(parsed.grammar!=='python')continue
+        if(!parsed.ok){skippedFiles++;continue}
+        parsedFiles++
+        truncated ||= !!parsed.pythonRoutes?.truncated
+        for(const route of parsed.pythonRoutes?.routes??[]){
+          if(pythonRoutes.length>=2000){truncated=true;break}
+          pythonRoutes.push({...route,path})
+        }
+      }
+      fullStackCache=analyzeFullStackArchitecture(eligible.slice(0,FULL_STACK_LIMITS.files),{pythonRoutes,pythonCoverage:parsedFiles||skippedFiles?{parsedFiles,skippedFiles,truncated}:null})
+    }
+    return {graph:fullStackCache,eligible}
+  }
+
   function getFullStackArchitecture({ limit = 500 } = {}) {
     const data = requireSnapshot()
     if (!Number.isInteger(limit) || limit < 1 || limit > 2000) throw new RangeError('Limit must be between 1 and 2000.')
-    const eligible = data.sourceFiles.filter(file => isFullStackSourcePath(file.path))
-    const graph = fullStackCache ??= analyzeFullStackArchitecture(eligible.slice(0, FULL_STACK_LIMITS.files))
+    const {graph,eligible}=architecture(data)
     const nodes = graph.nodes.slice(0, limit)
     const ids = new Set(nodes.map(node => node.id))
     const edges = graph.edges.filter(edge => ids.has(edge.from) && ids.has(edge.to)).slice(0, limit)
@@ -190,8 +228,7 @@ export async function createCodebaseService(repositoryPath) {
 
   function queryArchitecture(method, options) {
     const data = requireSnapshot()
-    const eligible = data.sourceFiles.filter(file => isFullStackSourcePath(file.path))
-    const graph = fullStackCache ??= analyzeFullStackArchitecture(eligible.slice(0, FULL_STACK_LIMITS.files))
+    const {graph,eligible}=architecture(data)
     const queries = architectureQueryCache ??= createArchitectureQueries(graph, {
       indexedAt: data.repository.indexedAt,
       indexCoverage: data.coverage,
@@ -219,7 +256,7 @@ export async function createCodebaseService(repositoryPath) {
       },
       limitations: [
         'Source analysis supports Dart, Python, JavaScript, TypeScript, Java, Go, and Rust using lightweight language adapters.',
-        'Local JS/JSX/TS/TSX declarations and literal imports use Tree-sitter when parsing succeeds; other languages and failed parses use heuristic adapters. Resolution is not compiler-grade.',
+        'Local Tree-sitter extracts supported declarations across JavaScript, TypeScript, Python, Dart, Java, Go and Rust. JS/TS literal imports use Tree-sitter; other import resolution and failed parses use existing heuristics. Resolution is not compiler-grade.',
         'Only explicit imports resolved to another indexed file become verified dependency edges.',
         'Manifest entries are declared packages, not proof that a package is installed or used.',
         'Function call relationships are heuristic static-name candidates, not compiler or runtime guarantees.',
@@ -355,6 +392,7 @@ export async function createCodebaseService(repositoryPath) {
     refresh,
     getSummary,
     findDeadCode: options => findDeadCode(requireSnapshot(), options),
+    getCodeHealth: options => getCodeHealth(requireSnapshot(), options),
     getFullStackArchitecture,
     queryArchitecture,
     searchCode,

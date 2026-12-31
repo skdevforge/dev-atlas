@@ -1,4 +1,7 @@
-# DevAtlas
+# DevAtlas — Experimental Lab
+
+> **Unmerged lab branch · v0.3.9-lab.1.** This is separate from the released v0.3.8. See [lab scope, test commands and publication/signing gates](docs/EXPERIMENTAL_LAB.md). Do not treat lab builds as official packages.
+
 
 **Understand your codebase before you change it.**
 
