@@ -1,5 +1,46 @@
 # Development Roadmap
 
+**Current baseline: v0.3.8 (reviewed 2026-12-31).** The roadmap is a proposed priority order, not a release commitment. The [current implementation guide](IMPLEMENTATION.md) is the source of truth for shipped features; historical milestone notes below are preserved for provenance.
+
+## Shipped in v0.3.8
+
+- [x] Local WASM Tree-sitter indexing for JS/JSX/TS/TSX with coverage reporting and fallback.
+- [x] Knip-inspired advisory `find_dead_code` MCP tool; 28 registered tools.
+- [x] Four pinned public repository demos and an original full-stack walkthrough, accessible without sign-in.
+- [x] Automatic scoped MCP configuration generation for Cursor, VS Code, Claude Code and Codex.
+- [x] Windows installer release and Pages/CLI preview deployment with automated verification.
+
+## Next priorities — planned, not shipped
+
+### P0 — Distribution, trust and onboarding
+- [ ] Stage and publish CLI v0.3.8 through owner-approved npm workflow; verify registry install, then synchronize Pages and MCP Registry.
+- [ ] Manually launch MCP in Cursor, VS Code, Claude Code and Codex, including Windows paths, config conflicts, approval and refresh behavior; add checks for other clients based on demand.
+- [ ] Pursue eligible trusted Windows code signing with genuine maintainer/provider approval; verify the signed installer, publisher, timestamp and checksum before publishing a fresh release. See [signing readiness](CODE_SIGNING.md).
+- [ ] Improve the first-run experience through feedback from developers: time to first usable graph, successful import, MCP connection, and demo clarity. Collect feedback with consent; no mandatory sign-in or hidden tracking.
+- [ ] Verify real OAuth/provider authorization, revocation, and privacy controls with disposable authorized test projects.
+
+### P1 — Accuracy and language intelligence
+- [ ] Extend Tree-sitter coverage to additional languages (prioritize Python and Dart, then Java/Go/Rust), preserving fallback, evidence and regression fixtures.
+- [ ] Evaluate browser-compatible parser integration; keep imports local and responsive. Do not label heuristic browser analysis as Tree-sitter until verified.
+- [ ] Improve JS/TS dead-code entry discovery, workspaces, aliases, framework conventions, dynamic imports and public exports; investigate unused dependency reporting as a separate advisory. Measure false positives against manually reviewed fixtures and representative projects.
+- [ ] Expand framework-aware frontend/API/backend/ORM/SQL/Edge Function tracing and source-linked impact, keeping uncertain or missing connections explicitly unresolved.
+- [ ] Add real-repository accuracy/performance fixtures and larger graph benchmarks; improve incremental indexing and stable navigation before raising scan limits.
+
+### P2 — Persistent architecture and change intelligence
+- [ ] Improve optional local snapshots and incremental index refresh; preserve portable metadata, user-controlled deletion and local-first defaults.
+- [ ] Extend opt-in Git timeline observations and historical comparisons; evaluate safe patch retention with redaction/size limits before storing diffs.
+- [ ] Harden opt-in pre-push advisory with commit-range fixtures; consider a non-blocking hook only after latency/accuracy review. Never silently rewrite code or block pushes.
+- [ ] Improve optional GitHub/private repository discovery and provider metadata, with least privilege and real authorization tests. Broader Firebase/Supabase schema and runtime integrations remain future work and require explicit scoped consent.
+- [ ] Explore optional account-based sync only after privacy design and user demand; core local use remains account-free.
+
+## Release gates
+
+A feature is complete only when supported scope is documented, tests and relevant manual checks pass, errors and unknowns are exposed, and the released artifact is independently verified. Prefer evidence-backed improvements over raw tool-count growth. Do not advertise a signed installer, runtime trace, fully accurate dead-code finding or new parser language until demonstrated.
+
+---
+
+## Historical milestone log (M00–M31)
+
 The roadmap records implementation status, not promises or deadlines. A feature is not fully verified until automated checks and relevant manual checks are complete.
 
 ## M00 — Repository foundation
