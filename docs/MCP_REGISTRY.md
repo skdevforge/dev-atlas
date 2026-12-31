@@ -2,6 +2,8 @@
 
 DevAtlas uses the namespace `io.github.skdevforge/devatlas`. The npm registry version `@skdevforge/devatlas-cli@0.3.7` is already public. The root `server.json` describes the local stdio server and its required absolute repository path. No remote API, access token, or cloud repository upload is needed.
 
+The stable v0.3.9 local CLI has 29 tools. Do not update `server.json` until the exact v0.3.9 package is verified public on npm.
+
 ## Publish
 
 1. Open [Publish DevAtlas to MCP Registry](https://github.com/skdevforge/dev-atlas/actions/workflows/mcp-registry.yml).

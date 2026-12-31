@@ -6,7 +6,7 @@ DevAtlas exposes a local, read-only MCP server so compatible AI coding clients c
 
 1. An MCP host launches `mcp-server/server.mjs` as a local child process.
 2. The process scans only the repository directory passed as its argument.
-3. DevAtlas shares adapters for Dart, Python, JavaScript, TypeScript, Java, Go, and Rust; the local MCP scanner uses WASM Tree-sitter for JS/JSX/TS/TSX with reported heuristic fallback.
+3. DevAtlas shares adapters for 16 language families; local MCP and browser folder/public imports use WASM Tree-sitter declaration indexing with coverage and fallback reporting.
 4. A separate function-call analysis builds function/method relationships from indexed source text without adding function nodes to the main architecture graph.
 5. The MCP server exposes structured tools over standard input/output (stdio).
 6. The agent can search the index, inspect evidence, and request bounded source excerpts.
@@ -46,11 +46,11 @@ A generic MCP configuration uses a command and argument list:
 
 Replace the example paths with the actual DevAtlas checkout and repository paths on the same computer. Restart the MCP client after changing its configuration. Configuration-file locations differ between MCP clients; follow the host application's current instructions.
 
-## Quick setup (v0.3.8 CLI preview)
+## Quick setup (v0.3.9 CLI)
 
-After the new CLI is installed globally, run `devatlas setup --client all` in the desired project. See [supported clients and release status](CODE_INTELLIGENCE_V038.md).
+After the new CLI is installed globally, run `devatlas setup --client all` in the desired project. See [supported clients and release status](INSTALLATION.md).
 
-## Tool reference (28 registered tools in v0.3.8 CLI preview)
+## Tool reference (29 registered tools in v0.3.9 CLI)
 
 | Tool | Input | Result |
 |---|---|---|
@@ -62,6 +62,7 @@ After the new CLI is installed globally, run `devatlas setup --client all` in th
 | `get_authorized_github_graph` | optional limit (1–200) | Read an explicitly configured authorized metadata graph; no credentials, network or arbitrary paths |
 | `list_backend_providers` | none | Optional provider metadata capabilities and consent policy; no credentials |
 | `evaluate_backend_connection` | provider, project_ref, enabled, explicit_consent, credential_available | Local readiness check only; no network request or raw credentials |
+| `get_code_health` | optional limit (1–200) | Verified import-cycle groups, parser coverage, potential unobserved direct npm dependencies; advisory only |
 | `find_dead_code` | entry_files?, limit? | Tree-sitter JS/TS advisory candidates and coverage; never modifies source |
 | `get_repository_summary` | none | Repository identity, index coverage, counts, limitations |
 | `refresh_repository_index` | none | Rebuild the local in-memory index |
@@ -74,7 +75,6 @@ After the new CLI is installed globally, run `devatlas setup --client all` in th
 | `list_modules` | none | Module list and cross-module relationships |
 | `get_module` | `module_id` | Module files and relationships |
 | `get_file` | `file_path`, optional line range | A source excerpt of at most 200 lines |
-
 | `trace_frontend_to_database` | node_id or file_path; optional max_depth, limit | Candidate client → route/Edge Function → handler/service → SQL paths |
 | `explain_data_flow` | node_id or file_path; optional target_node_id, max_depth, limit | Ordered candidate steps and downstream context, with evidence |
 | `get_api_backend_mapping` | optional file_path, limit | Literal HTTP calls, route/handler candidates and unmatched calls |
@@ -105,7 +105,7 @@ The first shared contract is implemented in `src/lib/intelligence/contracts.mjs`
 
 ## Scope and limits
 
-- Dart, Python, JavaScript, TypeScript, Java, Go, and Rust source files. Browser and MCP analysis share the modular adapter registry in src/lib/languages/adapters.mjs; mcp-server/languageSupport.mjs remains a compatibility re-export for MCP consumers. JS/TS relative paths are normalized and commented-out imports are ignored. Java resolution includes detected Maven/Gradle `src/main/java` and `src/test/java` roots. Go grouped imports and nested `go.mod` roots are supported; imports resolve to all indexed Go files in the target package. Rust support remains first-pass and module-layout dependent.
+- JavaScript, TypeScript (including JSX/TSX), Python, Dart, Java, Go, Rust, C, C++, C#, Kotlin, Swift, PHP, Ruby, Lua and Bash source files. New languages have declaration-level coverage; import resolution differs by language. Browser and MCP analysis share the modular adapter registry in src/lib/languages/adapters.mjs; mcp-server/languageSupport.mjs remains a compatibility re-export for MCP consumers. JS/TS relative paths are normalized and commented-out imports are ignored. Java resolution includes detected Maven/Gradle `src/main/java` and `src/test/java` roots. Go grouped imports and nested `go.mod` roots are supported; imports resolve to all indexed Go files in the target package. Rust support remains first-pass and module-layout dependent.
 - The local Tree-sitter scanner supports multiline literal JS/TS imports. Browser live-import parsing and fallback remain heuristic; Java wildcard imports, complex Go build constraints, and Rust `use` trees are not fully parsed; unresolved cases remain separate rather than being promoted to verified edges.
 - Up to 20,000 supported source/manifest files per scan.
 - Source read limits: 2 MiB per file and 100 MiB total per scan.
@@ -127,7 +127,7 @@ The inspector is an optional development utility; it is not required for normal 
 
 ## Automated protocol smoke test
 
-The Node test suite starts the MCP server as a child process against a temporary repository, performs the MCP initialize handshake, checks all 28 registered tools in v0.3.8 CLI preview, invokes the new cross-layer and commit query endpoints (including opt-in denial), and calls `get_file` to confirm that an indexed source excerpt is returned. This verifies the stdio protocol path in CI; host-specific configuration still needs a manual check in the target MCP client.
+The Node test suite starts the MCP server as a child process against a temporary repository, performs the MCP initialize handshake, checks all 29 registered tools in v0.3.9 CLI, invokes the new cross-layer and commit query endpoints (including opt-in denial), and calls `get_file` to confirm that an indexed source excerpt is returned. This verifies the stdio protocol path in CI; host-specific configuration still needs a manual check in the target MCP client.
 
 
 ## Implementation sequence and safety gates
@@ -136,7 +136,7 @@ The implemented first M27 slice is described in [M27 first slice](architecture/M
 
 ## M31 cross-layer and commit intelligence
 
-All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 28 tools in v0.3.8 CLI preview.
+All ten named M31 roadmap tools are now registered (eight added in M31; timeline and push advisory already existed). Call `get_intelligence_capabilities` or MCP `tools/list` to discover the 29 tools in v0.3.9 CLI.
 
 Cross-layer queries use the full cached bounded snapshot, not a truncated display response. Select exactly one current `node_id` (from the architecture graph) or exact repository-relative `file_path` where required. The trace and explanation tools accept at most 30 paths; other query limits are 1–100, and traversal depth is 1–12. Read the `data.truncated`, `data.sourcePartial`, unresolved entries, coverage and evidence fields. An empty path is not proof that a relationship does not exist. Refresh after source changes.
 
@@ -151,3 +151,7 @@ Set `DEVATLAS_PRE_PUSH_ADVISORY=1` only in an owner-configured local MCP process
 ## Guided client configuration
 
 Open Connections → Connect AI agents (MCP). Install the pinned terminal archive using the copyable command (Node.js 22+ and npm), choose your local checkout and installed CLI entry, select VS Code, Cursor or Claude Desktop, and copy the generated JSON. Windows detects the default npm global CLI path and offers native path pickers; custom npm prefixes can be selected manually. Merge the server entry into your existing configuration without overwriting other entries. Reopen the client. The optional exported graph snapshot uses explicit opt-in environment variables; no saved authorization is exposed. The browser wizard generates configuration only; it does not install software, edit client settings or connect to a model provider. For scoped automatic configuration, use the separate installed v0.3.8 CLI `devatlas setup --client all` command.
+
+## v0.3.9 accuracy boundaries
+
+`get_code_health` groups only verified indexed import edges. Unobserved dependency review is restricted to a single root npm package with complete JS/TS syntax coverage and no dynamic imports or workspaces; dev, peer, optional and bundled dependencies are excluded. `find_dead_code` remains a JS/TS advisory. Direct Flask/FastAPI literal routes are supported, but Python ORM/database and dynamic routing are not resolved. Check [current implementation](IMPLEMENTATION.md).

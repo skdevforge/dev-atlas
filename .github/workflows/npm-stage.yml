@@ -1,6 +1,9 @@
 name: Stage DevAtlas CLI on npm
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
 permissions:
   contents: read
 concurrency:
@@ -14,11 +17,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: Check release version
+        id: release
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ]; then
+            previous=$(git show "$BEFORE:package.json" | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).version')
+            if [ "$version" = "$previous" ]; then
+              echo "stage=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          versions=$(npm view @skdevforge/devatlas-cli versions --json)
+          if jq -e --arg v "$version" 'if type=="array" then index($v)!=null else .==$v end' <<<"$versions" >/dev/null; then
+            echo "stage=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "stage=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Require account owner's stage-only token
+        if: steps.release.outputs.stage == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
         run: |
@@ -27,12 +52,20 @@ jobs:
             exit 1
           fi
       - name: Install npm CLI with staged publishing support
+        if: steps.release.outputs.stage == 'true'
         run: npm install -g npm@11.21.3 --ignore-scripts
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: node scripts/package-cli.mjs
+      - if: steps.release.outputs.stage == 'true'
+        run: npm ci
+      - if: steps.release.outputs.stage == 'true'
+        run: npm test
+      - if: steps.release.outputs.stage == 'true'
+        env:
+          VITE_DEVATLAS_CLI_PREVIEW: 'false'
+        run: npm run build
+      - if: steps.release.outputs.stage == 'true'
+        run: node scripts/package-cli.mjs
       - name: Verify the exact package before staging
+        if: steps.release.outputs.stage == 'true'
         run: |
           version=$(node -p "require('./package.json').version")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Lab versions cannot be staged from this workflow."; exit 1; }
@@ -42,6 +75,7 @@ jobs:
           node scripts/smoke-cli.mjs "$RUNNER_TEMP/devatlas-cli-test/bin/devatlas"
           npm publish "$archive" --dry-run --ignore-scripts --access public
       - name: Stage for the account owner's 2FA review
+        if: steps.release.outputs.stage == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
         run: |

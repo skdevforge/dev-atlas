@@ -49,10 +49,10 @@ jobs:
           node scripts/check-npm-release.mjs "./dist/downloads/devatlas-cli-$version.tgz" "$version" "$channel"
           npm publish "./dist/downloads/devatlas-cli-$version.tgz" --dry-run --ignore-scripts --access public --tag "$channel"
 
-      - name: Retain lab CLI artifact (not published)
+      - name: Retain verified CLI build artifact (not registry publication)
         uses: actions/upload-artifact@v4
         with:
-          name: experimental-cli
+          name: verified-cli
           path: |
             dist/downloads/devatlas-cli-*.tgz
             dist/downloads/devatlas-cli-*.sha256

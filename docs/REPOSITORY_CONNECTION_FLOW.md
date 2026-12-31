@@ -45,3 +45,7 @@ cancellation, bounded scanning and layer heuristics. Production browser smoke
 covers the guided flow with synthetic GitHub/Supabase/Firebase responses, and
 shared import across tools, Full-stack backend metadata retention, theme persistence/system changes and the GitHub star link. Windows packages the same renderer; real
 provider permissions and physical-device behavior still need manual checks.
+
+## v0.3.9 workspace continuity
+
+Switching workspace tools keeps the mounted provider authorization and graph. DevAtlas account sessions restore and refresh through Supabase when configured; user sign-out remains available. Desktop GitHub remembrance remains opt-in and OS-encrypted. Provider expiry, revocation, explicit disconnect and reload limitations still apply; manual access tokens are discarded, not persisted in browser localStorage. Guest use remains fully supported.

@@ -1,4 +1,6 @@
-# DevAtlas experimental lab — v0.3.9-lab.2
+# Historical DevAtlas experimental lab — v0.3.9-lab.2
+
+> Archived provenance: the experimental source was prepared for promotion to stable v0.3.9. The instructions and release restrictions below describe the former lab state; for current installation and capabilities use [implementation](IMPLEMENTATION.md) and [installation](INSTALLATION.md).
 
 Branch: `feat/advanced-intelligence-lab`. Base: main commit `6feb058014fee8d381ebbf392529c3b60e52bd57` (released v0.3.8 and current documentation). **Do not merge, tag, deploy Pages or publish this lab.** Existing public Windows v0.3.8 remains unsigned; public npm version remains independent of this lab. Experimental artifacts use a distinct prerelease version; the landing page continues linking to the existing public artifacts and labels the lab explicitly.
 
